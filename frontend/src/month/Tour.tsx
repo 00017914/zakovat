@@ -26,12 +26,14 @@ export function Modes({
   );
 }
 export function Tour({
+  onField,
   open,
   lang,
   create,
 }: {
   open: (s: Section) => void;
   lang: string;
+  onField: (q: string) => void;
   create: React.ComponentProps<typeof Assistant>["create"];
 }) {
   return (
@@ -44,6 +46,7 @@ export function Tour({
         <Assistant
           inline
           welcome
+          onField={onField}
           key={lang}
           lang={lang}
           facts={["meetDemo", "manualDemo", "dripDemo", "tariffs"]

@@ -84,6 +84,7 @@ function Logo() {
   );
 }
 export default function Monthly() {
+  const [queued, queue] = useState("");
   const [screen, screenTo] = useState<Screen>(screenFromHash);
   const [startGuide, guide] = useState(false);
   const [sample] = useState(() => demos()[1]);
@@ -122,6 +123,7 @@ export default function Monthly() {
     boot(true);
   }
   function open(section: Screen, wizard = false) {
+    queue("");
     if (section === "farmMode" && !wizard) {
       go(0);
       if (!owner) {
@@ -147,6 +149,7 @@ export default function Monthly() {
   }
   useEffect(() => {
     function back() {
+      queue("");
       screenTo(screenFromHash());
       assist(false);
       guide(false);
@@ -368,6 +371,11 @@ export default function Monthly() {
         {screen === "tour" ? (
           <TokenAccount.Provider value={owner?.email || "demo"}>
             <Tour
+              onField={(q) => {
+                open("farmMode");
+                queue(q);
+                assist(true);
+              }}
               open={open}
               lang={lang}
               create={(next) => {
@@ -486,6 +494,8 @@ export default function Monthly() {
           </div>
           <div className="duo">
             <Planner
+              queued={queued}
+              consumed={() => queue("")}
               simple
               create={createFromChat}
               key={f.id + month}
@@ -667,6 +677,8 @@ export default function Monthly() {
               {f && (
                 <>
                   <Planner
+                    queued={queued}
+                    consumed={() => queue("")}
                     create={createFromChat}
                     key={f.id + month}
                     f={f}

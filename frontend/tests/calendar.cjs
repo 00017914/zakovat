@@ -189,6 +189,26 @@ for (const locale of ["ru", "uz-Latn", "en"]) {
 const field1 = { ...f, tasks: [] };
 const run = (msg, field = field1, expect = "") =>
   act(msg, { f: field, month, days }, {}, expect, stamp);
+const logField = {
+  ...field1,
+  tasks: [
+    { ...task(month + "-01", "06:00"), volume: 17, done: true, cost: 500 },
+    {
+      ...task(month + "-02", "08:00", "feed"),
+      name: "Compost",
+      done: true,
+      cost: 300,
+    },
+    { ...task(month + "-03", "08:00"), done: true, cancel: true, cost: 900 },
+    { ...task(month + "-04", "09:00"), cost: 700 },
+  ],
+};
+assert.match(run("Отчёт за месяц", logField).text, /actual · 17/);
+assert.match(
+  run("Сколько потратил за месяц?", logField).text,
+  /promptRecorded · 800/,
+);
+assert.match(run("Что я уже внёс за месяц?", logField).text, /Compost/);
 assert.ok(run("Составь график на месяц").proposal.after.tasks.length > 0);
 assert.equal(field1.tasks.length, 0);
 assert.ok(!run("Добавь полив завтра в 23:00").proposal);

@@ -46,6 +46,42 @@ export function reply(
   return { text, tip: t(tip), suggestions };
 }
 export function topicOf(q: string) {
+  const preset = [
+    "promptMonth",
+    "promptFeed",
+    "promptCosts",
+    "agentPlan",
+    "agentView",
+    "agentAdd",
+    "agentDone",
+    "agentFert",
+    "agentFeed",
+    "agentCare",
+    "agentMove",
+    "agentFlow",
+    "waterQ",
+    "nextQ",
+  ].find(
+    (k) =>
+      t(k)
+        .toLowerCase()
+        .replace(/[’‘ʻʼ`]/g, "'") === q.replace(/[’‘ʻʼ`]/g, "'"),
+  );
+  if (preset) return preset;
+  if (
+    /отч[её]т|итоги.*месяц|monthly report|month.*summary|oylik hisobot|oy yakuni/.test(
+      q,
+    )
+  )
+    return "promptMonth";
+  if (
+    /сколько.*потратил|расходы за месяц|what did i spend|qancha sarfladim/.test(
+      q,
+    )
+  )
+    return "promptCosts";
+  if (/(какие удобр|что).*вн[её]с|what fertiliz.*apply/.test(q))
+    return "promptFeed";
   if (/замороз|мороз|холод|sovuq|frost|freeze|ayoz/.test(q)) return "frost";
   if (/покаж|откро|перей|вывед|och|ko.rsat|open|show|go to/.test(q)) {
     if (/удобр|подкорм|o.g.it|fertili/.test(q)) return "agentFert";
@@ -213,6 +249,70 @@ export function act(
     );
   }
   switch (topic) {
+    case "promptMonth":
+    case "promptCosts":
+    case "promptFeed": {
+      const feeds = s.done.filter((e) => e.kind === "feed");
+      const items = topic === "promptFeed" ? feeds : s.done;
+      const lines = [
+        label(f) +
+          " · " +
+          dateText(month + "-01", { month: "long", year: "numeric" }),
+        t("promptDetails"),
+      ];
+      if (topic === "promptMonth")
+        lines.push(
+          t("water") +
+            " · " +
+            t("done") +
+            " " +
+            s.water.filter((e) => e.done).length +
+            " / " +
+            s.water.length,
+          t("actual") + " · " + vol(s.actual),
+          t("planned") + " · " + vol(s.planned),
+          t("feed") + " · " + t("done") + " " + feeds.length,
+          t("care") +
+            " · " +
+            t("done") +
+            " " +
+            s.done.filter((e) => e.kind === "care").length,
+        );
+      if (!items.length) lines.push(t("promptEmpty"));
+      if (topic === "promptFeed")
+        for (const e of feeds)
+          lines.push(
+            dateText(e.date) +
+              " · " +
+              (e.product && e.product !== "other"
+                ? t(e.product)
+                : e.name || t("feed")) +
+              (e.kg != null ? " · " + fmt(e.kg) + " " + t("kg") : ""),
+          );
+      if (topic === "promptCosts")
+        for (const k of ["water", "feed", "care"])
+          lines.push(
+            t(k) +
+              " · " +
+              fmt(sum(items.filter((e) => e.kind === k).map((e) => e.cost))) +
+              " " +
+              t("bizUnit"),
+          );
+      lines.push(
+        t("promptRecorded") +
+          " · " +
+          fmt(sum(items.map((e) => e.cost))) +
+          " " +
+          t("bizUnit"),
+      );
+      return reply(
+        lines.join("\n"),
+        "agentSoil",
+        ["promptMonth", "promptFeed", "promptCosts", "waterQ"].filter(
+          (k) => k !== topic,
+        ),
+      );
+    }
     case "agentFeed":
     case "agentCare":
       return {

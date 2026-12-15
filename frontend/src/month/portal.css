@@ -641,3 +641,28 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.sp .agent .promptTopics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  padding-bottom: 6px;
+}
+.sp .agent .promptTopics button {
+  background: #fff;
+  border: 1px solid #b6d8cb;
+  color: #135240;
+  font-size: 15px;
+  min-height: 40px;
+}
+.sp .agent .promptTopics button[aria-pressed="true"],
+.sp .agent .promptTopics button:hover {
+  background: #096346;
+  color: white;
+}
+.sp .agent .turn p {
+  white-space: pre-line;
+}
+.sp .agent.inlineAgent .suggestions {
+  max-height: 300px;
+}

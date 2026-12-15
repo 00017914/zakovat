@@ -45,6 +45,8 @@ type Props = {
   tab: number;
   update: (f: Field) => boolean;
   go: (n: number, keepAgent?: boolean) => void;
+  queued: string;
+  consumed: () => void;
   simple?: boolean;
   chat: boolean;
   close: () => void;
@@ -57,6 +59,8 @@ export function Planner({
   tab,
   update,
   go,
+  queued,
+  consumed,
   simple = false,
   chat,
   close,
@@ -93,7 +97,9 @@ export function Planner({
       active = false;
     };
   }, [body, retry]);
+  const [demoReady, markReady] = useState(false);
   useEffect(() => {
+    if (days.length) markReady(true);
     if (
       !simple ||
       !days.length ||
@@ -818,6 +824,8 @@ export function Planner({
       {(simple || chat) && (
         <Assistant
           inline={simple}
+          queued={demoReady || error ? queued : ""}
+          consumed={consumed}
           create={create}
           key={lang}
           facts={facts}
@@ -827,6 +835,7 @@ export function Planner({
             sessionStorage.setItem(tipKey, tip);
           }}
           navigate={(page, section) => {
+            if (simple && section === "nutrition") page = 1;
             if (page === 1) showList(true);
             go(page, true);
             if (section)

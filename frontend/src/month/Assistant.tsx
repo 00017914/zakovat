@@ -15,7 +15,33 @@ import { FieldGuide } from "./FieldGuide";
 import { Tokens, useUsage } from "./Tokens";
 
 import { freeTokens } from "./price";
+const topics = {
+  promptSchedule: ["nextQ", "agentView", "agentMove", "agentDone", "whyPlan"],
+  feed: ["agentFert", "agentFeed", "promptFeed"],
+  promptPlanning: [
+    "agentPlan",
+    "agentAdd",
+    "agentCare",
+    "agentFlow",
+    "agentNew",
+  ],
+  promptQuestion: [
+    "promptOwn",
+    "promptSavings",
+    "promptPump",
+    "promptRain",
+    "promptMulch",
+    "howDrip",
+    "priceDemo",
+    "frostQ",
+  ],
+  promptReport: ["promptMonth", "promptCosts", "promptFeed", "waterQ"],
+};
+type Topic = keyof typeof topics;
 type Props = {
+  queued?: string;
+  consumed?: () => void;
+  onField?: (q: string) => void;
   inline?: boolean;
   welcome?: boolean;
 
@@ -33,6 +59,9 @@ type Props = {
 type Turn = { question: string; result: Reply; source?: string };
 
 export function Assistant({
+  queued,
+  consumed,
+  onField,
   initialGuide = false,
   inline = false,
   welcome = false,
@@ -46,6 +75,8 @@ export function Assistant({
   apply,
   recommend,
 }: Props) {
+  const [topic, setTopic] = useState<Topic | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const { record, total, key } = useUsage();
   const tariffKey = key + ".demoSubscription";
@@ -134,10 +165,66 @@ export function Assistant({
       ),
     );
   }
+  const handled = useRef(false);
+  useEffect(() => {
+    if (!queued || locked || handled.current) return;
+    handled.current = true;
+    consumed?.();
+    void submit(queued);
+  }, [queued, locked]);
   async function submit(value: string) {
     const q = value.trim();
     if (!q || pending || locked) return;
+    if (q === t("promptOwn")) {
+      input.current?.focus();
+      return;
+    }
     ask("");
+    setTopic(null);
+    const lower = q.toLowerCase();
+    const intent = topicOf(lower);
+    const savings =
+      /экономить|экономлю|экономия воды|сберечь воду|save (more|water|money)|tejash|камайтир/i.test(
+        q,
+      );
+    const pump =
+      q === t("promptPump") ||
+      (/насос|pump|nasos/i.test(q) &&
+        /эконом|платить|затрат|расходы|cost|save|xarajat/i.test(q));
+    const more =
+      current?.source === "saving" &&
+      /^(а )?(ещ[её]|что ещ[её]|подробнее|ещ[её] совет|more|what else|yana|batafsil)[?!. ]*$/i.test(
+        q,
+      );
+    if (
+      more ||
+      pump ||
+      q === t("promptSavings") ||
+      (savings &&
+        !/токен|подписк|subscription|token|obuna|удобрен|fertiliz/i.test(q))
+    ) {
+      const line =
+        more || (current?.source === "saving" && !pump)
+          ? t("promptMoreText")
+          : pump
+            ? t("promptPumpText")
+            : t("promptSaveText");
+      const area =
+        context?.f.billing === "area" && !more && !pump
+          ? "\n" + t("promptArea")
+          : "";
+      charge();
+      respond(
+        q,
+        reply(line + area, "agentSoil", [
+          pump ? "promptSavings" : "promptPump",
+          "promptMulch",
+          "promptRain",
+        ]),
+        "saving",
+      );
+      return;
+    }
     if (
       q === t("agentNew") ||
       /добав.*участ|созда.*участ|add (a )?(new )?field|maydon qo.sh/i.test(q)
@@ -160,6 +247,10 @@ export function Assistant({
       /объясн|что такое|почему|зачем|как работает|как эконом|как сэконом|why|what is|how does|explain|nega|nima|qanday ishl|tushuntir/i.test(
         q,
       );
+    if (onField && intent && intent !== "frost" && !explain) {
+      onField(q);
+      return;
+    }
     const answer =
       /как понять|пора ли|как провер|когда поливать лучше|how (can i |do i )?(tell|check)|qanday tekshir|qanday bil/i.test(
         q,
@@ -180,10 +271,7 @@ export function Assistant({
                     ))
                 ? "dripAnswer"
                 : q === t("whyPlan") ||
-                    (explain &&
-                      /расписан|график|эконом|schedule|save water|jadval|tejash/i.test(
-                        q,
-                      ))
+                    (explain && /расписан|график|schedule|jadval/i.test(q))
                   ? "whyAnswer"
                   : "";
     if (answer) {
@@ -198,7 +286,7 @@ export function Assistant({
       );
       return;
     }
-    const intent = topicOf(q.toLowerCase());
+
     if (!welcome && !explain && !context && intent && intent !== "frost") {
       respond(q, reply(t("agentFirst"), "agentHelp", ["agentNew", "frostQ"]));
       return;
@@ -208,6 +296,7 @@ export function Assistant({
       if (result) {
         if (
           result.page != null ||
+          intent.startsWith("prompt") ||
           intent === "nextQ" ||
           intent === "feed" ||
           (intent === "waterQ" && context.days.length)
@@ -226,11 +315,23 @@ export function Assistant({
         "/month/ask",
         {
           method: "POST",
-          body: JSON.stringify({ question: q, locale: lang, facts }),
+          body: JSON.stringify({
+            question: q,
+            locale: lang,
+            facts: [
+              facts,
+              ...turns
+                .slice(-2)
+                .map((x) => x.question + " → " + x.result.text.slice(0, 350)),
+            ]
+              .join("\n")
+              .slice(-6000),
+          }),
           signal: controller.signal,
         },
       );
       if (request.current !== controller) return;
+      if (explain || !intent) r.topic = undefined;
       if (
         (["openai", "guide", "faq"].includes(r.source) && r.answer) ||
         (r.topic &&
@@ -278,25 +379,11 @@ export function Assistant({
       wait("");
     }
   }
-  const suggestions =
-    active?.suggestions ??
-    (context
-      ? [
-          "agentPlan",
-          "agentView",
-          "agentAdd",
-          "agentDone",
-          "agentPlot",
-          "agentFert",
-          "agentFeed",
-          "agentCare",
-          "agentMove",
-          "agentFlow",
-          "waterQ",
-          "agentNew",
-          "frostQ",
-        ]
-      : ["agentNew", "frostQ"]);
+  const suggestions = topic
+    ? topics[topic]
+    : active?.expecting
+      ? active.suggestions
+      : (active?.suggestions.slice(0, 3) ?? []);
   return (
     <aside
       className={inline ? "panel agent inlineAgent" : "floating agent"}
@@ -398,20 +485,46 @@ export function Assistant({
               </div>
             ) : (
               <div className="suggestions">
-                <small>{t("agentTry")}</small>
+                {!active?.expecting && (
+                  <div className="promptTopics">
+                    {(Object.keys(topics) as Topic[]).map((k) => (
+                      <button
+                        key={k}
+                        aria-pressed={topic === k}
+                        onClick={() => {
+                          setTopic(topic === k ? null : k);
+                          if (k === "promptQuestion") input.current?.focus();
+                        }}
+                      >
+                        {t(k)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {active?.expecting && (
+                  <button
+                    onClick={() =>
+                      respond(
+                        t("promptBack"),
+                        reply(t("farmWelcome"), "agentHelp", []),
+                      )
+                    }
+                  >
+                    {t("promptBack")}
+                  </button>
+                )}
+                {topic && welcome && topic !== "promptQuestion" && (
+                  <small>{t("promptField")}</small>
+                )}
+                {!topic && !active?.expecting && suggestions.length > 0 && (
+                  <small>{t("agentTry")}</small>
+                )}
                 {active?.slot && (
                   <button onClick={() => submit(active.slot!)}>
                     {t("agentSlot")} · {active.slot}
                   </button>
                 )}
-                {(welcome
-                  ? ["whyPlan", "howDrip", "priceDemo"]
-                  : inline && !active
-                    ? ["nextQ", "agentMove", "whyPlan"]
-                    : inline
-                      ? suggestions.slice(0, 3)
-                      : suggestions
-                ).map((key) => (
+                {suggestions.map((key) => (
                   <button key={key} onClick={() => submit(t(key))}>
                     {t(key)}
                   </button>
@@ -427,6 +540,7 @@ export function Assistant({
           >
             <input
               required
+              ref={input}
               name="question"
               placeholder={t("ask")}
               aria-label={t("ask")}
