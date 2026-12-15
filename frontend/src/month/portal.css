@@ -666,3 +666,70 @@
 .sp .agent.inlineAgent .suggestions {
   max-height: 300px;
 }
+.sp .biz .payOptions button {
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: 14px;
+  white-space: normal;
+  font-weight: 400;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 18px;
+  border-radius: 20px;
+}
+.sp .biz .payOptions button[aria-pressed="true"] {
+  background: #e7f7ed;
+  color: #084736;
+  border: 2px solid #087954;
+}
+.sp .biz .payOptions strong {
+  display: block;
+  color: #0b624c;
+  font-size: 20px;
+}
+.sp .biz .payOptions button:hover {
+  background: #ecf7ef;
+  color: #14493e;
+}
+.sp .cashRow {
+  display: grid;
+  gap: 8px;
+  padding: 18px 0;
+  border-bottom: 1px solid #d4e8de;
+  overflow-wrap: anywhere;
+}
+.sp .cashRow .line {
+  margin: 0;
+}
+.sp .cashRow strong {
+  color: #09684e;
+  font-size: 20px;
+}
+.sp .profitBar {
+  height: 10px;
+  background: #e5f2ee;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.sp .profitBar span {
+  display: block;
+  background: #13855d;
+  height: 100%;
+  border-radius: 12px;
+}
+.sp .fundControls,
+.sp .fundMark,
+.sp .breakMark {
+  background: #eaf4ff;
+  color: #144b78;
+  padding: 14px;
+  border-radius: 14px;
+}
+.sp .breakMark {
+  background: #d6f6df;
+  color: #135238;
+}
+.sp .cashFlow .revenue {
+  overflow-wrap: anywhere;
+}

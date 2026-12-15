@@ -2,6 +2,8 @@ import { actionCost, subscription, freeTokens, queryPrice } from "./price";
 export const launchCost = 63000000;
 export const assumptions = {
   market: 5600,
+  fundingMonth: 6,
+  funding: 0,
   saving: 100,
   cost: 500,
   slots: [1, 2, 2],
@@ -15,6 +17,8 @@ export function charge(tokens: number) {
 export function forecast(v: typeof assumptions, share: number, months: 3 | 6) {
   const fees = v.slots.map((n, i) => n * v.rates[i]);
   const ads = fees.reduce((a, b) => a + b, 0);
+  const timeline = [];
+  let balance = -launchCost;
   let paid = 0,
     sponsors = 0,
     people = 0,
@@ -25,17 +29,34 @@ export function forecast(v: typeof assumptions, share: number, months: 3 | 6) {
     paid += people * subscription;
     sponsors += placements;
     monthly = people * subscription + placements;
+    balance += monthly;
+    const funding = month === v.fundingMonth ? v.funding : 0;
+    timeline.push({
+      month,
+      people,
+      subscriptions: people * subscription,
+      placements,
+      monthly,
+      balance,
+      earned: paid + sponsors,
+      funding,
+      cash: balance + (month >= v.fundingMonth ? v.funding : 0),
+    });
   }
-  const costs = launchCost;
+  const payback =
+    timeline.find((row) => row.balance >= 0)?.month ??
+    (months === 6 && monthly > 0 ? 6 + Math.ceil(-balance / monthly) : null);
   return {
     people,
     fees,
     ads,
     paid,
     sponsors,
-    costs,
+    costs: launchCost,
+    timeline,
+    payback,
     monthly,
-    profit: paid + sponsors - costs,
+    profit: balance,
   };
 }
 export function parseReadings(csv: string) {

@@ -28,7 +28,16 @@ function readScenario(): typeof assumptions {
           Array.isArray(a) && a.length === partners.length && a.every(valid),
       )
     )
-      return saved;
+      return {
+        ...saved,
+        funding: valid(saved.funding) ? saved.funding : 0,
+        fundingMonth:
+          Number.isInteger(saved.fundingMonth) &&
+          saved.fundingMonth >= 1 &&
+          saved.fundingMonth <= 6
+            ? saved.fundingMonth
+            : 6,
+      };
   } catch {
     return assumptions;
   }
@@ -43,7 +52,13 @@ export function Business() {
       // Storage can be disabled in private browsing.
     }
   }, [v]);
-  const { fees, ads } = forecast(v, 10, 6);
+  const [share, selectShare] = useState(10);
+  const scenarios = [0.4, 5, 10].map((value) => ({
+    value,
+    ...forecast(v, value, 6),
+  }));
+  const selected = scenarios.find((r) => r.value === share)!;
+  const { fees, ads, timeline, payback } = selected;
   const saved = v.saving * v.cost;
   function money(x: number) {
     return fmt(x) + " " + t("bizUnit");
@@ -80,7 +95,12 @@ export function Business() {
             <Coins />
             {t("priceDemo")}
           </h2>
-          <button onClick={() => set(assumptions)}>
+          <button
+            onClick={() => {
+              set(assumptions);
+              selectShare(10);
+            }}
+          >
             <RotateCcw size={16} />
             {t("bizReset")}
           </button>
@@ -138,7 +158,7 @@ export function Business() {
       </div>
       <section className="panel">
         <h2>
-          {t("launchDemo")} · {money(launchCost)}
+          {t("payStart")} · {money(-launchCost)}
         </h2>
         {["salaryDemo", "hostDemo", "promoDemo", "reserveDemo", "gapDemo"].map(
           (k, i) => (
@@ -164,39 +184,117 @@ export function Business() {
           )}
         </div>
         <p>{t("growthDemo")}</p>
-        <small>{t("modelDemo")}</small>
-        {([3, 6] as const).map((months) => (
-          <div key={months}>
-            <h2>{t(months === 3 ? "stage3" : "stage6")}</h2>
-            <p>{t(months === 3 ? "goal3" : "goal6")}</p>
-            <div className="partnerGrid">
-              {[0.4, 5, 10].map((share) => {
-                const r = forecast(v, share, months);
-                return (
-                  <article className="case" key={share}>
-                    <h3>
-                      {fmt(share)}% · {r.people} {t("paidDemo")}
-                    </h3>
-                    {(
-                      [
-                        "paid",
-                        "sponsors",
-                        "costs",
-                        "profit",
-                        "monthly",
-                      ] as const
-                    ).map((k) => (
-                      <div key={k}>
-                        <small>{t("case" + k)}</small>
-                        <b className={r[k] < 0 ? "loss" : ""}>{money(r[k])}</b>
-                      </div>
-                    ))}
-                  </article>
-                );
-              })}
-            </div>
+        <p>{t("payNotice")}</p>
+        <h2>{t("payTitle")}</h2>
+        <small>{t("payRule")}</small>
+        <p>{t("payChoose")}</p>
+        <div className="partnerGrid payOptions">
+          {scenarios.map((r) => (
+            <button
+              key={r.value}
+              aria-pressed={r.value === share}
+              onClick={() => selectShare(r.value)}
+            >
+              <b>
+                {fmt(r.value)}% · {fmt(r.people)} {t("paidDemo")}
+              </b>
+              <span>
+                {t("paySix")}
+                <strong>{money(r.monthly)}</strong>
+              </span>
+              <span>
+                {t("payTotal")}
+                <strong>{money(r.timeline[5].earned)}</strong>
+              </span>
+              <span>
+                {t(r.profit > 0 ? "payAbove" : "payLeft")}
+                <strong>{money(Math.abs(r.profit))}</strong>
+              </span>
+              <b>
+                {t("payPoint")} ·{" "}
+                {r.payback ? t("payMonth") + " " + r.payback : t("payNone")}
+              </b>
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="panel cashFlow">
+        <h2>
+          {t("payMonths")} · {fmt(share)}%
+        </h2>
+        <div className="fundControls">
+          <h3>{t("payFund")}</h3>
+          <div className="gridForm">
+            <label>
+              {t("payMonth")}
+              <select
+                value={v.fundingMonth}
+                onChange={(e) => set({ ...v, fundingMonth: +e.target.value })}
+              >
+                {timeline.map((r) => (
+                  <option key={r.month} value={r.month}>
+                    {r.month}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {number("payAmount", v.funding, 100000000000, (n) =>
+              set({ ...v, funding: n }),
+            )}
           </div>
+          <small>{t("payHint")}</small>
+        </div>
+        {timeline.map((r) => (
+          <article className="cashRow" key={r.month}>
+            <div className="line between">
+              <b>
+                {t("payMonth")} {r.month} · {fmt(r.people)} {t("paidDemo")}
+              </b>
+              <strong>+{money(r.monthly)}</strong>
+            </div>
+            <div className="profitBar" aria-hidden="true">
+              <span
+                style={{
+                  width:
+                    (selected.monthly
+                      ? (r.monthly / selected.monthly) * 100
+                      : 0) + "%",
+                }}
+              />
+            </div>
+            <small>
+              {t("casepaid")} · {money(r.subscriptions)} + {t("casesponsors")} ·{" "}
+              {money(r.placements)}
+            </small>
+            <div>
+              {t("payCumulative")} · <b>{money(r.earned)}</b>
+            </div>
+            {r.month === v.fundingMonth && (
+              <b className="fundMark">
+                {t("payFund")}
+                {r.funding > 0 ? " · +" + money(r.funding) : ""}
+              </b>
+            )}
+            {payback === r.month && (
+              <b className="breakMark">{t("payPoint")}</b>
+            )}
+            {(r.month === 3 || r.month === 6) && (
+              <small>{t(r.month === 3 ? "goal3" : "goal6")}</small>
+            )}
+          </article>
         ))}
+        <div className="revenue" aria-live="polite">
+          <div>
+            {t("payPoint")}
+            <strong>
+              {payback ? t("payMonth") + " " + payback : t("payNone")}
+            </strong>
+          </div>
+          <div>
+            {t("payBalance")}
+            <strong>{money(timeline[5].cash)}</strong>
+          </div>
+        </div>
       </section>
       <section className="panel">
         <h2>{t("missionTitle")}</h2>

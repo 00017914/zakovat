@@ -41,6 +41,37 @@ const plan = compile("src/month/plan.ts");
 const model = compile("src/month/model.ts");
 const income = model.forecast(model.assumptions, 10, 6);
 assert.equal(income.people, 560);
+for (const [share, month] of [
+  [0.4, 14],
+  [5, 9],
+  [10, 7],
+]) {
+  const result = model.forecast(model.assumptions, share, 6);
+  assert.equal(result.payback, month);
+  assert.equal(result.timeline.length, 6);
+  let balance = -63000000;
+  for (const row of result.timeline) {
+    balance += row.monthly;
+    assert.equal(row.balance, balance);
+    assert.equal(row.earned, row.balance + 63000000);
+  }
+}
+const funded = model.forecast(
+  { ...model.assumptions, funding: 10000000, fundingMonth: 4 },
+  10,
+  6,
+);
+assert.equal(funded.profit, income.profit);
+assert.equal(funded.payback, income.payback);
+assert.equal(funded.timeline[2].cash, funded.timeline[2].balance);
+assert.equal(funded.timeline[5].cash, 7800000);
+const empty = { ...model.assumptions, market: 0, slots: [0, 0, 0] };
+assert.equal(model.forecast(empty, 10, 6).payback, null);
+assert.equal(
+  model.forecast({ ...empty, slots: [1, 0, 0], rates: [42000000, 0, 0] }, 10, 6)
+    .payback,
+  3,
+);
 assert.equal(income.ads, 4800000);
 assert.equal(income.sponsors, 21600000);
 for (const [share, three, six] of [
