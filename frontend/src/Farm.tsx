@@ -85,6 +85,53 @@ export function FarmInputs({value:f, change}:{value:Farm|null; change:(v:Farm|nu
   </div>;
 }
 
+const lux = "Фертика Люкс · NPK 16:20:27";
+const universal = "Фертика Универсал-2 · NPK 12:8:14";
+const fertilizers = [lux, universal, "Карбамид (мочевина)", "Сульфат аммония",
+  "Сульфат калия", "Монофосфат калия", "Суперфосфат", "Аммофос",
+  "Биогумус", "Компост", "Другое"];
+
+function fertilizerPlan(result: RecommendationResult, product: string, rate: number | null,
+                        unit: string, combined: boolean, date: string) {
+  const p = result.field_profile;
+  const area = p.area_ha * 10000;
+  const crops = p.crop_types?.length ? p.crop_types : [p.crop_type];
+  const vegetables = crops.every(c => c === "Tomato" || c === "Cucumber");
+  const water = result.supply?.rows.find(row => row.date === date)?.amount ?? 0;
+  const mass = (grams: number) => grams < 1000 ? fmt(grams)+" г" : fmt(grams/1000)+" кг";
+  const range = (min:number, max:number) => mass(min*area)+" – "+mass(max*area);
+  const source = "https://fertika.com/product/dom-sad-i-ogorod/udobreniya/sad-i-ogorod/";
+  if (product === lux && vegetables) {
+    const liters = Math.min(area*5, water*1000);
+    const insufficient = combined && liters < area;
+    return {
+      quantity: insufficient ? "" : combined
+        ? (liters===area ? mass(2*area) : mass(2*area)+" – "+mass(2*liters))+
+          " на "+(liters===area ? "" : fmt(area)+" – ")+fmt(liters)+" л раствора" : range(2,10),
+      advice: insufficient
+        ? "На эту дату в плане недостаточно воды. Выберите полив от "+fmt(area)+" л или запланируйте отдельную подкормку."
+        : "Для взрослых овощных растений, не для рассады. На одну корневую подкормку — 2 г/л, от 1 до 5 л раствора на м². Учитывайте предыдущие внесения и интервал 10–14 дней."+
+          (combined && water*1000>liters ? " Остальную воду подайте отдельно без удобрения." : ""),
+      link: source+"prod-21/", manual:false
+    };
+  }
+  if (product === universal && (combined || (vegetables && crops.length === 1))) {
+    const tomato = crops[0] === "Tomato";
+    return {
+      quantity: combined ? "" : tomato ? range(60,80) : range(120,160),
+      advice: combined ? "Для гранул снимите отметку «Вместе с поливом» и запланируйте отдельное внесение в почву."
+        : "Только для основного весеннего внесения при подготовке почвы. "+(tomato ? "Томаты · 60–80" : "Огурцы · 120–160")+" г/м². Для повторной подкормки этот расчёт не подходит.",
+      link: source+"prod-0/", manual:false
+    };
+  }
+  return {
+    manual:true, link:"",
+    quantity: rate && rate>0 ? mass(rate*(unit==="г/м²" ? area : p.area_ha*1000)) : "",
+    advice: "Укажите норму продукта для вашей культуры за одно внесение с этикетки. Для разных культур с разными нормами создайте отдельные участки."+
+      (combined ? " Сверьте совместимость с поливом по инструкции." : "")
+  };
+}
+
 type Entry = {date:string; note:string; cost:number; combined:boolean; done:boolean};
 export function FarmPanel({owner,result}:{owner:string;result:RecommendationResult}) {
   const p=result.field_profile, f=p.farm!, s=result.supply!;
@@ -96,6 +143,14 @@ export function FarmPanel({owner,result}:{owner:string;result:RecommendationResu
     catch { warn("Не удалось сохранить журнал в браузере."); }
   }
   const next=s.rows.find(r=>r.amount>0);
+  const [date, setDate] = useState(next?.date ?? s.rows[0]?.date ?? "");
+  const [product, setProduct] = useState("");
+  const [custom, setCustom] = useState("");
+  const [rate, setRate] = useState<number|null>(null);
+  const [unit, setUnit] = useState("г/м²");
+  const [combined, setCombined] = useState(false);
+  const name = product === "Другое" ? custom.trim() : product;
+  const plan = fertilizerPlan(result, product, rate, unit, combined, date);
   return <section className="mb-6 rounded-xl border border-emerald-200 bg-white p-5 text-sm shadow-soft">
     <h2 className="text-xl font-semibold text-emerald-900">{p.name} · доступная вода на 7 дней</h2>
     <div className="my-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -117,16 +172,37 @@ export function FarmPanel({owner,result}:{owner:string;result:RecommendationResu
       <p className="my-2">Записи сохраняются только в этом браузере для выбранного участка.</p>
       <form className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5" onSubmit={e=>{
         e.preventDefault(); const data=new FormData(e.currentTarget);
-        const date=String(data.get("date")), note=String(data.get("note")).trim();
-        if(!note) return;
+        if(!name || !plan.quantity) return;
+        const note=name+" · "+plan.quantity+(plan.manual ? " ("+rate+" "+unit+")" : "");
         save([...entries,{date,note,cost:Number(data.get("cost")),combined:data.has("combined"),done:false}]
           .sort((a,b)=>a.date.localeCompare(b.date)));
       }}>
-        <label>Дата<input className={input} type="date" name="date" required defaultValue={next?.date ?? s.rows[0]?.date}/></label>
-        <label>Удобрение и количество<input className={input} name="note" required maxLength={160}/></label>
-        <label>Затраты, сум<input className={input} type="number" min="0" name="cost" defaultValue="0" required/></label>
-        <label><input type="checkbox" name="combined"/> Вместе с поливом</label>
-        <button className={button}>Запланировать</button>
+        <label>Дата<input className={input} type="date" required value={date} onChange={e=>setDate(e.target.value)}/></label>
+        <label className="sm:col-span-2">Тип удобрения
+          <select className={input} required value={product} onChange={e=>{setProduct(e.target.value); setRate(null); setCustom("");}}>
+            <option value="">Выберите удобрение</option>
+            {fertilizers.map(item=><option key={item}>{item}</option>)}
+          </select>
+        </label>
+        <label>Затраты, сум<input className={input} type="number" min="0" name="cost" placeholder="0"/></label>
+        <label><input type="checkbox" name="combined" checked={combined} onChange={e=>setCombined(e.target.checked)}/> Вместе с поливом</label>
+        {product==="Другое" && <label>Название<input className={input} required maxLength={120} value={custom}
+          onChange={e=>{setCustom(e.target.value);setRate(null)}}/></label>}
+        {product && plan.manual && <>
+          <FarmNumber key={product+unit} label="Норма с упаковки" value={rate} onChange={setRate}/>
+          <label>Единица нормы<select className={input} value={unit} onChange={e=>{setUnit(e.target.value);setRate(null)}}>
+            <option>г/м²</option><option>кг/га</option>
+          </select></label>
+        </>}
+        {product && <div aria-live="polite" className="col-span-full rounded-lg bg-emerald-50 p-4 text-emerald-950">
+          <strong>Рекомендация SuvPilot · {fmt(p.area_ha*10000)} м²</strong>
+          {plan.quantity && <div className="my-1 text-xl font-semibold">{plan.quantity}</div>}
+          <p>{plan.advice}</p>
+          {plan.link && <a href={plan.link} target="_blank" rel="noopener noreferrer" className="underline">Сверить с инструкцией производителя</a>}
+          {entries.some(item=>item.note.startsWith(name+" · ") && item.date===date) &&
+            <p className="text-amber-800">Такое удобрение уже записано на эту дату.</p>}
+        </div>}
+        <button className={button+" disabled:opacity-50"} disabled={!name || !plan.quantity || !date}>Запланировать</button>
       </form>
       {error && <p role="alert">{error}</p>}
       {entries.map((item,i)=><div key={i} className="mt-3 flex flex-wrap items-center gap-3 border-t pt-3">
