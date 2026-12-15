@@ -1,5 +1,14 @@
 import { actionCost, subscription, freeTokens, queryPrice } from "./price";
-export const launchCost = 63000000;
+export const launchBudget = {
+  salaryDemo: 36000000,
+  hostDemo: 6000000,
+  promoDemo: 8000000,
+  reserveDemo: 3000000,
+};
+export const launchCost = Object.values(launchBudget).reduce(
+  (sum, cost) => sum + cost,
+  0,
+);
 export const assumptions = {
   market: 5600,
   fundingMonth: 6,

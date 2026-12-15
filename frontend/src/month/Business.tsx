@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Coins, ExternalLink, RotateCcw } from "lucide-react";
 import { t, fmt } from "./lang";
 import { subscription } from "./price";
-import { assumptions, forecast, launchCost } from "./model";
+import { assumptions, forecast, launchBudget, launchCost } from "./model";
 import { linkFor } from "./Overview";
 
 const partners = [
@@ -160,14 +160,12 @@ export function Business() {
         <h2>
           {t("payStart")} · {money(-launchCost)}
         </h2>
-        {["salaryDemo", "hostDemo", "promoDemo", "reserveDemo", "gapDemo"].map(
-          (k, i) => (
-            <div key={k} className="line between">
-              <span>{t(k)}</span>
-              <b>{money([36, 6, 8, 10, 3][i] * 1000000)}</b>
-            </div>
-          ),
-        )}
+        {Object.entries(launchBudget).map(([k, amount]) => (
+          <div key={k} className="line between">
+            <span>{t(k)}</span>
+            <b>{money(amount)}</b>
+          </div>
+        ))}
       </section>
       <section className="panel">
         <h2>{t("marketTitle")}</h2>
