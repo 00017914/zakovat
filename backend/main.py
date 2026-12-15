@@ -26,6 +26,7 @@ from services.recommendation import (
     recommended_portfolio_action,
 )
 from services.weather import fetch_forecast
+from services.farm import Farm, schedule
 
 load_dotenv()
 
@@ -57,6 +58,7 @@ app.add_middleware(
 
 
 class PlotProfile(BaseModel):
+    farm: Farm | None = None
     name: str = Field(default="Ташкентская теплица #1", min_length=1)
     location: str = Field(default="Tashkent")
     crop_type: str = Field(default="Tomato")
@@ -286,9 +288,19 @@ async def create_recommendation(
 ) -> dict[str, Any]:
     _validate_profile(profile)
     profile_dict = _normalize_profile_input(profile.model_dump())
+    if profile.farm:
+        farm = profile.farm
+        if farm.start + farm.hours > 24 or any(d < 0 or d > 6 for d in farm.days):
+            raise HTTPException(422, "Проверьте дни и время подачи воды.")
+        if farm.billing == "area":
+            profile_dict["cost_per_m3"] = 0
+        if farm.minutes is not None:
+            profile_dict["baseline_water_per_event_m3"] = farm.flow * farm.minutes / 60
     location = LOCATION_PRESETS[profile.location]
     forecast = await fetch_forecast(profile.location, location["lat"], location["lon"])
     result = calculate_recommendation(profile_dict, forecast)
+    if profile.farm:
+        result["supply"] = schedule(profile_dict, result["daily_recommendations"])
 
     should_persist = (x_suvpilot_persist or "true").lower() != "false"
     if should_persist and current_user:

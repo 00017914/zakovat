@@ -1,4 +1,5 @@
 export type PlotProfile = {
+  farm?: import("../Farm").Farm | null;
   name: string;
   location: string;
   crop_type: string;
@@ -60,6 +61,7 @@ export type DailyRecommendation = {
 };
 
 export type RecommendationResult = {
+  supply?: import("../Farm").Supply;
   field_profile: PlotProfile;
   constants: Record<string, number>;
   forecast: ForecastDay[];

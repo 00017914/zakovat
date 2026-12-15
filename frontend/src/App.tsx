@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ComponentType, InputHTMLAttributes, ReactNode } from "react";
+import { FarmInputs, FarmPanel, type Farm } from "./Farm";
 import {
   Activity,
   BarChart3,
@@ -699,6 +700,9 @@ function App() {
           </div>
         )}
 
+        {result?.supply && (activeTab === "Overview" || activeTab === "Impact Dashboard") &&
+          <FarmPanel key={JSON.stringify([authUser?.email,result.field_profile.name])}
+            owner={authUser?.email ?? "guest"} result={result} />}
         {activeTab === "Overview" && (
           <Overview
             authUser={authUser}
@@ -1034,10 +1038,12 @@ function CreatePlan({
   result: RecommendationResult | null;
 }) {
   const [form, setForm] = useState<PlanFormState>(() => profileToForm(profile));
+  const [farm, setFarm] = useState<Farm | null>(profile.farm ?? null);
   const [formError, setFormError] = useState("");
 
   useEffect(() => {
     setForm(profileToForm(profile));
+    setFarm(profile.farm ?? null);
     setFormError("");
   }, [profile]);
 
@@ -1063,6 +1069,12 @@ function CreatePlan({
       return;
     }
     setFormError("");
+    if (farm && (!farm.flow || !farm.hours || farm.start + farm.hours > 24 ||
+        Object.values(farm).some(v => typeof v === "number" && v < 0))) {
+      setFormError("Укажите расход, длительность и окно подачи в пределах суток. Значения должны быть неотрицательными.");
+      return;
+    }
+    nextProfile.farm = farm;
     setProfile(nextProfile);
     await createPlan(nextProfile);
   };
@@ -1195,13 +1207,13 @@ function CreatePlan({
             placeholder="120"
             onChange={(value) => update("baselineWaterPerEvent", sanitizeDecimalInput(value))}
           />
-          <DecimalInput
+          {farm?.billing !== "area" && <DecimalInput
             label="Стоимость воды/насоса за м3, сум"
             value={form.costPerM3}
             inputMode="decimal"
             placeholder="650"
             onChange={(value) => update("costPerM3", sanitizeDecimalInput(value))}
-          />
+          />}
         </div>
 
         <div className="mt-5">
@@ -1231,6 +1243,7 @@ function CreatePlan({
           </div>
         </div>
 
+        <FarmInputs value={farm} change={setFarm} />
         <button
           onClick={() => void submitPlan()}
           className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 sm:w-auto"
