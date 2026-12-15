@@ -1,9 +1,9 @@
 import { actionCost, subscription, freeTokens, queryPrice } from "./price";
+export const launchCost = 63000000;
 export const assumptions = {
   market: 5600,
   saving: 100,
   cost: 500,
-  expenses: 14000000,
   slots: [1, 2, 2],
   rates: [1800000, 850000, 650000],
 };
@@ -24,10 +24,9 @@ export function forecast(v: typeof assumptions, share: number, months: 3 | 6) {
     const placements = month <= 3 ? ads / 2 : ads;
     paid += people * subscription;
     sponsors += placements;
-    monthly =
-      people * subscription + placements - (month <= 3 ? 21000000 : v.expenses);
+    monthly = people * subscription + placements;
   }
-  const costs = 63000000 + (months - 3) * v.expenses;
+  const costs = launchCost;
   return {
     people,
     fees,

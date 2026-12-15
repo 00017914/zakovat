@@ -43,8 +43,20 @@ const income = model.forecast(model.assumptions, 10, 6);
 assert.equal(income.people, 560);
 assert.equal(income.ads, 4800000);
 assert.equal(income.sponsors, 21600000);
-assert.equal(income.monthly, 2000000);
-assert.equal(income.costs, 105000000);
+for (const [share, three, six] of [
+  [0.4, -55360000, -39840000],
+  [5, -50200000, -21800000],
+  [10, -44600000, -2200000],
+]) {
+  const early = model.forecast(model.assumptions, share, 3);
+  const late = model.forecast(model.assumptions, share, 6);
+  assert.equal(early.costs, 63000000);
+  assert.equal(late.costs, early.costs);
+  assert.equal(early.profit, three);
+  assert.equal(late.profit, six);
+  assert.equal(early.monthly, early.people * 20000 + 2400000);
+  assert.equal(late.monthly, late.people * 20000 + 4800000);
+}
 assert.equal(income.profit, income.paid + income.sponsors - income.costs);
 assert.equal(model.forecast(model.assumptions, 0.4, 3).people, 11);
 assert.equal(model.forecast(model.assumptions, 5, 6).people, 280);

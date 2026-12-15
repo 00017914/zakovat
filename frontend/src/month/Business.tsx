@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Coins, ExternalLink, RotateCcw } from "lucide-react";
 import { t, fmt } from "./lang";
 import { subscription } from "./price";
-import { assumptions, forecast } from "./model";
+import { assumptions, forecast, launchCost } from "./model";
 import { linkFor } from "./Overview";
 
 const partners = [
@@ -22,7 +22,7 @@ function readScenario(): typeof assumptions {
     const valid = (x: number) => Number.isFinite(x) && x >= 0;
     if (
       saved &&
-      [saved.market, saved.saving, saved.cost, saved.expenses].every(valid) &&
+      [saved.market, saved.saving, saved.cost].every(valid) &&
       [saved.slots, saved.rates].every(
         (a) =>
           Array.isArray(a) && a.length === partners.length && a.every(valid),
@@ -138,7 +138,7 @@ export function Business() {
       </div>
       <section className="panel">
         <h2>
-          {t("launchDemo")} · {money(63000000)}
+          {t("launchDemo")} · {money(launchCost)}
         </h2>
         {["salaryDemo", "hostDemo", "promoDemo", "reserveDemo", "gapDemo"].map(
           (k, i) => (
@@ -161,9 +161,6 @@ export function Business() {
         <div className="gridForm">
           {number("marketDemo", v.market, 1000000, (n) =>
             set({ ...v, market: n }),
-          )}
-          {number("expenseDemo", v.expenses, 1000000000, (n) =>
-            set({ ...v, expenses: n }),
           )}
         </div>
         <p>{t("growthDemo")}</p>
