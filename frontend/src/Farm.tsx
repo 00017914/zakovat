@@ -15,12 +15,45 @@ const button = "rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white";
 const weekdays = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
 const fmt = (n:number) => n.toLocaleString("ru-RU");
 
+function FarmNumber({label, value, onChange}: {
+  label: string;
+  value: number | null;
+  onChange: (value: number | null) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <label>
+      {label}
+      <input
+        className={input}
+        type="text"
+        inputMode="decimal"
+        placeholder={value === 0 ? "0" : undefined}
+        value={draft ?? value ?? ""}
+        onFocus={event => {
+          if (value === 0) setDraft("");
+          else event.currentTarget.select();
+        }}
+        onChange={event => {
+          const text = event.target.value.replace(/\s/g, "");
+          if (!/^\d*([.,]\d*)?$/.test(text)) return;
+          const parsed = Number(text.replace(",", "."));
+          if (/\d/.test(text) && !Number.isFinite(parsed)) return;
+          setDraft(text);
+          onChange(/\d/.test(text) ? parsed : null);
+        }}
+        onBlur={() => setDraft(null)}
+      />
+    </label>
+  );
+}
+
 export function FarmInputs({value:f, change}:{value:Farm|null; change:(v:Farm|null)=>void}) {
   function number(key:"hours"|"flow"|"limit"|"minutes"|"rate"|"budget", label:string) {
     if (!f) return null;
-    return <label>{label}<input className={input} type="number" min="0" step="any"
-      value={f[key] ?? ""} onChange={e=>change({...f,[key]:e.target.value==="" &&
-        (key==="limit" || key==="minutes") ? null : Number(e.target.value)})}/></label>;
+    const optional = key === "limit" || key === "minutes";
+    return <FarmNumber key={key} label={label} value={f[key]}
+      onChange={value => change({...f, [key]: optional ? value : value ?? 0})} />;
   }
   return <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm">
     <label className="flex items-center gap-2 font-semibold text-emerald-900">
