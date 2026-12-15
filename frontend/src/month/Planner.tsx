@@ -5,15 +5,13 @@ import {
   Flower2,
   Plus,
   Check,
-  X,
   CalendarDays,
   AlertTriangle,
   ChevronRight,
   CloudSun,
-  Bot,
-  ArrowRight,
 } from "lucide-react";
-import { api, ApiError, type RecommendationResult } from "../lib/api";
+import { Assistant } from "./Assistant";
+import { api, type RecommendationResult } from "../lib/api";
 import { Bank, showBank } from "./Campaign";
 import { Totals, Nutrition } from "./Overview";
 import { Editor } from "./Forms";
@@ -41,16 +39,18 @@ import {
 
 const icons = { water: Droplets, feed: Sprout, care: Flower2 };
 type Props = {
+  create: (f: Field) => boolean;
   f: Field;
   month: string;
   tab: number;
-  update: (f: Field) => void;
-  go: (n: number) => void;
+  update: (f: Field) => boolean;
+  go: (n: number, keepAgent?: boolean) => void;
   chat: boolean;
   close: () => void;
   lang: string;
 };
 export function Planner({
+  create,
   f,
   month,
   tab,
@@ -71,6 +71,9 @@ export function Planner({
   const [days, set] = useState<Day[]>([]),
     [error, warn] = useState(false),
     [retry, reload] = useState(0);
+  const tipKey = "suvpilot.tip." + f.id + "." + month + "." + lang;
+  const [lastTip, rememberTip] = useState(() => sessionStorage.getItem(tipKey));
+  useEffect(() => rememberTip(sessionStorage.getItem(tipKey)), [tipKey]);
   const [notice, notify] = useState("");
   const body = JSON.stringify(request(f, month));
   useEffect(() => {
@@ -684,6 +687,12 @@ export function Planner({
           <Nutrition f={f} date={date} water={water} save={save} />
           <section className="panel">
             <h2>{t("tips")}</h2>
+            {lastTip && (
+              <div className="tip">
+                <b>{t("agentLast")}</b>
+                <p>{lastTip}</p>
+              </div>
+            )}
             <small>{t("monthHint")}</small>
             <div className="stats">
               {[
@@ -745,13 +754,38 @@ export function Planner({
           </section>
         </>
       )}
-      {bank && tab === 1 && f.method !== "drip" && (
+      {bank && !chat && tab === 1 && f.method !== "drip" && (
         <Bank close={() => popup(false)} />
       )}
       {chat && (
         <Assistant
+          create={create}
           key={lang}
           facts={facts}
+          context={{ f, month, days, failed: error }}
+          recommend={(tip) => {
+            rememberTip(tip);
+            sessionStorage.setItem(tipKey, tip);
+          }}
+          navigate={(page, section) => {
+            if (page === 1) showList(true);
+            go(page, true);
+            if (section)
+              requestAnimationFrame(() =>
+                document
+                  .getElementById(section)
+                  ?.scrollIntoView({ block: "start" }),
+              );
+          }}
+          apply={(p) => {
+            if (!update(p.after)) return false;
+            showList(true);
+            edit(null);
+            notify("saved");
+            go(p.target, true);
+            if (p.generated && showBank(f)) popup(true);
+            return true;
+          }}
           lang={lang}
           close={close}
           answers={{
@@ -827,116 +861,5 @@ function Week({ body }: { body: string }) {
         </>
       )}
     </div>
-  );
-}
-export function Assistant({
-  facts,
-  lang,
-  close,
-  answers,
-}: {
-  answers?: Record<string, string>;
-  facts: string;
-  lang: string;
-  close: () => void;
-}) {
-  const [answer, set] = useState(""),
-    [question, ask] = useState(""),
-    [sent, remember] = useState(""),
-    [source, credit] = useState(""),
-    [busy, wait] = useState(false);
-  async function submit(text: string) {
-    const q = text.trim();
-    if (!q || busy) return;
-    remember(q);
-    ask("");
-    wait(true);
-    set("");
-    credit("");
-    try {
-      const r = await api<{ answer: string; source: string; topic?: string }>(
-        "/month/ask",
-        {
-          method: "POST",
-          body: JSON.stringify({ question: q, locale: lang, facts }),
-          signal: AbortSignal.timeout(18000),
-        },
-      );
-      credit(r.source);
-      set(r.topic ? answers?.[r.topic] || t("setup") : r.answer || t("error"));
-    } catch (err) {
-      set(
-        err instanceof ApiError && err.status === 429
-          ? t("limitAI")
-          : t("error"),
-      );
-      ask(q);
-    } finally {
-      wait(false);
-    }
-  }
-  return (
-    <aside className="floating">
-      <div className="line between">
-        <h3>
-          <Bot />
-          {t("ai")}
-        </h3>
-        <button onClick={close} aria-label={t("close")}>
-          <X />
-        </button>
-      </div>
-      {!sent ? (
-        <>
-          <p>{t("askIntro")}</p>
-          <div className="line">
-            {["frostQ", "nextQ", "waterQ"].map((key) => (
-              <button key={key} onClick={() => submit(t(key))}>
-                {t(key)}
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <div role="status">
-          <strong>{sent}</strong>
-          <p style={{ whiteSpace: "pre-line" }}>
-            {busy ? t("loading") : answer}
-          </p>
-          {source === "guide" && (
-            <a
-              href="https://www.extension.arizona.edu/publication/frost-protection"
-              target="_blank"
-              rel="noreferrer"
-            >
-              {t("guideSource")}
-            </a>
-          )}
-          {source === "calculation" && <small>{t("localAnswer")}</small>}
-        </div>
-      )}
-      <form
-        onSubmit={(ev) => {
-          ev.preventDefault();
-          void submit(question);
-        }}
-      >
-        <label>
-          {t("ask")}
-          <input
-            required
-            name="question"
-            maxLength={500}
-            disabled={busy}
-            value={question}
-            onChange={(e) => ask(e.target.value)}
-          />
-        </label>
-        <button disabled={busy} className="primary">
-          {t(busy ? "loading" : "send")}
-          <ArrowRight />
-        </button>
-      </form>
-    </aside>
   );
 }

@@ -23,7 +23,8 @@ import {
 import { langs, setLocale, initialLang, t, label, dateText } from "./lang";
 import { today, demos, field, task, changeMonth, type Field } from "./plan";
 import { Settings } from "./Forms";
-import { Assistant, Planner } from "./Planner";
+import { Planner } from "./Planner";
+import { Assistant } from "./Assistant";
 import { Campaign } from "./Campaign";
 import "./monthly.css";
 
@@ -89,10 +90,10 @@ export default function Monthly() {
   const key = "suvpilot.fields." + (owner?.email || "demo");
   const fields = state?.fields || [],
     f = fields[index];
-  function go(i: number) {
+  function go(i: number, keepAgent = false) {
     page(i);
     create(null);
-    assist(false);
+    if (!keepAgent) assist(false);
     window.scrollTo(0, 0);
   }
   function enter(a: AuthUser | null) {
@@ -197,13 +198,21 @@ export default function Monthly() {
       localStorage.setItem(key, JSON.stringify(updated));
     } catch {
       warn("error");
-      return;
+      return false;
     }
     set(updated);
     message(owner ? "sync" : "saved");
+    return true;
   }
   function update(next: Field) {
-    commit(fields.map((x) => (x.id === next.id ? next : x)));
+    return commit(fields.map((x) => (x.id === next.id ? next : x)));
+  }
+  function createFromChat(next: Field) {
+    if (fields.length >= 100 || !commit([...fields, next])) return false;
+    select(fields.length);
+    period(today().slice(0, 7));
+    go(next.mode === "always" ? 0 : 2, true);
+    return true;
   }
   async function logout() {
     if (owner) await api("/auth/logout", { method: "POST" }).catch(() => null);
@@ -468,6 +477,7 @@ export default function Monthly() {
             {f && (
               <>
                 <Planner
+                  create={createFromChat}
                   key={f.id + month}
                   f={f}
                   month={month}
@@ -484,6 +494,7 @@ export default function Monthly() {
             {assistant}
             {chat && (!f || newField) && (
               <Assistant
+                create={createFromChat}
                 key={lang}
                 facts={t("setup")}
                 lang={lang}

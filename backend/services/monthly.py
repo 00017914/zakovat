@@ -70,7 +70,9 @@ def explain(locale, question, facts):
                 {"role": "system", "content": (
                     "Answer the farmer's question directly in " +
                     {"uz-Latn": "simple Uzbek in Latin script", "ru": "Russian", "en": "English"}[locale] +
-                    ". Give practical general gardening advice when useful. Use farm facts only when "
+                    ". Speak plainly to a farmer. Start with the answer and end with one short, "
+                    "practical next step. Do not claim to have made changes or sent messages. "
+                    "Give practical general gardening advice when useful. Use farm facts only when "
                     "relevant. Never repeat the whole summary or infer current weather from it. "
                     "No new calculations, "
                     "product advice, doses, concentrations, chemical compatibility or treatment "

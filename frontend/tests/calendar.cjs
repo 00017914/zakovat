@@ -22,7 +22,13 @@ function compile(file) {
     name === "../lib/api"
       ? { defaultProfile: {} }
       : name === "./lang"
-        ? {}
+        ? {
+            t: (k) => k,
+            vol: String,
+            fmt: String,
+            dateText: String,
+            label: (x) => x.name,
+          }
         : name === "./plan"
           ? plan
           : req(name),
@@ -102,6 +108,67 @@ assert.equal(showBank(f), true);
 assert.equal(showBank(f), false);
 assert.equal(showBank({ ...f, id: "another" }), true);
 const keys = Object.keys(require("../src/locales/en.json")).sort();
+const { act, topicOf } = compile("src/month/agent.ts");
+for (const locale of ["ru", "uz-Latn", "en"]) {
+  const words = require("../src/locales/" + locale + ".json");
+  for (const intent of [
+    "agentPlan",
+    "agentFeed",
+    "agentCare",
+    "agentView",
+    "agentHome",
+    "agentPlot",
+    "agentAdd",
+    "agentDone",
+    "agentMove",
+    "agentFlow",
+    "agentFert",
+    "nextQ",
+    "waterQ",
+  ]) {
+    assert.equal(
+      topicOf(words[intent].toLowerCase()),
+      intent,
+      locale + ":" + intent,
+    );
+  }
+}
+const field1 = { ...f, tasks: [] };
+const run = (msg, field = field1, expect = "") =>
+  act(msg, { f: field, month, days }, {}, expect, stamp);
+assert.ok(run("Составь график на месяц").proposal.after.tasks.length > 0);
+assert.equal(field1.tasks.length, 0);
+assert.ok(!run("Добавь полив завтра в 23:00").proposal);
+const ask = run("Добавь полив");
+const feeding = run("Запланируй подкормку");
+const datePrompt = run("Биогумус", field1, feeding.expecting);
+const scheduled = run("2028-02-06 10:30", field1, datePrompt.expecting).proposal
+  .after.tasks[0];
+assert.equal(scheduled.kind, "feed");
+assert.equal(scheduled.name, "Биогумус");
+assert.equal(scheduled.kg, undefined);
+assert.ok(
+  !run(
+    "2028-02-06 10:30",
+    { ...field1, tasks: [scheduled] },
+    datePrompt.expecting,
+  ).proposal,
+);
+assert.ok(ask.slot);
+const added = run(ask.slot, field1, ask.expecting).proposal.after;
+assert.equal(added.tasks.length, 1);
+assert.equal(added.tasks[0].minutes, 30);
+assert.ok(!run("Я полил участок", added).proposal);
+assert.equal(
+  run("Перенеси следующий полив 04.02 в 07:30", added).proposal.after.tasks[0]
+    .date,
+  "2028-02-04",
+);
+assert.ok(
+  run("Я полил участок", { ...f, tasks: [task("2028-02-01", "07:00")] })
+    .proposal.after.tasks[0].done,
+);
+assert.equal(run("12,5", field1, "agentFlow").proposal.after.flow, 12.5);
 for (const lang of ["ru", "uz-Latn"]) {
   const d = require("../src/locales/" + lang + ".json");
   assert.deepEqual(Object.keys(d).sort(), keys);
