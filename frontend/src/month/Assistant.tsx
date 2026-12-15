@@ -14,7 +14,11 @@ import { now, type Field } from "./plan";
 import { FieldGuide } from "./FieldGuide";
 import { Tokens, useUsage } from "./Tokens";
 
+import { freeTokens } from "./price";
 type Props = {
+  inline?: boolean;
+  welcome?: boolean;
+
   initialGuide?: boolean;
   create: (f: Field) => boolean;
   facts: string;
@@ -30,6 +34,8 @@ type Turn = { question: string; result: Reply; source?: string };
 
 export function Assistant({
   initialGuide = false,
+  inline = false,
+  welcome = false,
   create,
   facts,
   lang,
@@ -41,7 +47,21 @@ export function Assistant({
   recommend,
 }: Props) {
   const [turns, setTurns] = useState<Turn[]>([]);
-  const { record } = useUsage();
+  const { record, total, key } = useUsage();
+  const tariffKey = key + ".demoSubscription";
+  const [plan, setPlan] = useState<"oneDemo" | "monthDemo" | null>(() =>
+    Number(localStorage.getItem(tariffKey)) > Date.now() ? "monthDemo" : null,
+  );
+  function choose(value: typeof plan) {
+    if (value === "monthDemo")
+      localStorage.setItem(tariffKey, String(Date.now() + 30 * 86400000));
+    setPlan(value);
+  }
+  const locked = total >= freeTokens && !plan;
+  function charge() {
+    record();
+    if (plan === "oneDemo") choose(null);
+  }
   const [guide, openGuide] = useState(initialGuide);
   const [question, ask] = useState("");
   const [pending, wait] = useState("");
@@ -86,7 +106,7 @@ export function Assistant({
       return;
     }
     const flow = p.before.flow !== p.after.flow;
-    record();
+    charge();
     const recorded = p.after.tasks.some(
       (e) => e.done && !p.before.tasks.find((x) => x.id === e.id)?.done,
     );
@@ -116,7 +136,7 @@ export function Assistant({
   }
   async function submit(value: string) {
     const q = value.trim();
-    if (!q || pending) return;
+    if (!q || pending || locked) return;
     ask("");
     if (
       q === t("agentNew") ||
@@ -136,12 +156,54 @@ export function Assistant({
       confirm(false);
       return;
     }
+    const explain =
+      /объясн|что такое|почему|зачем|как работает|как эконом|как сэконом|why|what is|how does|explain|nega|nima|qanday ishl|tushuntir/i.test(
+        q,
+      );
+    const answer =
+      /как понять|пора ли|как провер|когда поливать лучше|how (can i |do i )?(tell|check)|qanday tekshir|qanday bil/i.test(
+        q,
+      ) && /почв|земл|полив|влажн|soil|water|tuproq|sug.or/i.test(q)
+        ? "soilDemo"
+        : /кубометр|куб воды|cubic met|kub metr/i.test(q) &&
+            (explain || welcome)
+          ? "cubeDemo"
+          : /гектар|hectare|gektar/i.test(q) && explain
+            ? "hectareDemo"
+            : q === t("priceDemo") ||
+                /токен|подписк|тариф|token|subscription|obuna/i.test(q)
+              ? "tariffs"
+              : q === t("howDrip") ||
+                  ((explain || welcome) &&
+                    /автополив|капельн|датчик|drip|sensor|auto water|tomchi|datchik/i.test(
+                      q,
+                    ))
+                ? "dripAnswer"
+                : q === t("whyPlan") ||
+                    (explain &&
+                      /расписан|график|эконом|schedule|save water|jadval|tejash/i.test(
+                        q,
+                      ))
+                  ? "whyAnswer"
+                  : "";
+    if (answer) {
+      charge();
+      respond(
+        q,
+        reply(
+          t(answer),
+          "agentHelp",
+          ["whyPlan", "howDrip", "priceDemo"].filter((k) => t(k) !== q),
+        ),
+      );
+      return;
+    }
     const intent = topicOf(q.toLowerCase());
-    if (!context && intent && intent !== "frost") {
+    if (!welcome && !explain && !context && intent && intent !== "frost") {
       respond(q, reply(t("agentFirst"), "agentHelp", ["agentNew", "frostQ"]));
       return;
     }
-    if (context && answers) {
+    if (!explain && context && answers) {
       const result = act(q, context, answers, active?.expecting);
       if (result) {
         if (
@@ -150,7 +212,7 @@ export function Assistant({
           intent === "feed" ||
           (intent === "waterQ" && context.days.length)
         )
-          record();
+          charge();
         respond(q, result);
         return;
       }
@@ -170,12 +232,12 @@ export function Assistant({
       );
       if (request.current !== controller) return;
       if (
-        ((r.source === "openai" || r.source === "guide") && r.answer) ||
+        (["openai", "guide", "faq"].includes(r.source) && r.answer) ||
         (r.topic &&
           answers?.[r.topic] &&
           !(r.topic === "water" && !context?.days.length))
       )
-        record();
+        charge();
       const tip =
         r.source === "guide" || intent === "frost"
           ? "agentFrost"
@@ -189,7 +251,7 @@ export function Assistant({
       respond(
         q,
         reply(
-          r.topic ? answers?.[r.topic] || t("setup") : r.answer || t("error"),
+          (r.topic && answers?.[r.topic]) || r.answer || t("error"),
           tip,
           context
             ? ["nextQ", "agentView", "agentFert", "agentFeed"]
@@ -236,21 +298,31 @@ export function Assistant({
         ]
       : ["agentNew", "frostQ"]);
   return (
-    <aside className="floating agent" aria-label={t("ai")}>
+    <aside
+      className={inline ? "panel agent inlineAgent" : "floating agent"}
+      aria-label={t("ai")}
+    >
       <div className="line between">
         <h3>
-          <Bot /> {t("ai")}
+          <Bot /> Copilot
         </h3>
-        <button onClick={close} aria-label={t("close")}>
-          <X />
-        </button>
+        {!inline && (
+          <button onClick={close} aria-label={t("close")}>
+            <X />
+          </button>
+        )}
       </div>
       <Tokens />
+      {plan && (
+        <small>
+          {t("demoOnly")} · {t(plan)}
+        </small>
+      )}
       {guide ? (
         <FieldGuide
           create={(field) => {
-            if (!create(field)) return false;
-            record();
+            if (locked || !create(field)) return false;
+            charge();
             return true;
           }}
           cancel={() => openGuide(false)}
@@ -259,7 +331,17 @@ export function Assistant({
         <>
           <div className="dialogue" aria-live="polite">
             {!turns.length && !pending && (
-              <p>{context ? t("agentHello") : t("agentFirst")}</p>
+              <p>
+                {t(
+                  welcome
+                    ? "meetDemo"
+                    : inline
+                      ? "farmWelcome"
+                      : context
+                        ? "agentHello"
+                        : "agentFirst",
+                )}
+              </p>
             )}
             {turns.map((turn, i) => (
               <div
@@ -278,13 +360,15 @@ export function Assistant({
                     {t("guideSource")}
                   </a>
                 )}
-                <div className="tip">
-                  <b>
-                    <Lightbulb size={16} /> {t("agentTip")}
-                  </b>
-                  <br />
-                  {turn.result.tip}
-                </div>
+                {(!inline || turn.result.proposal) && (
+                  <div className="tip">
+                    <b>
+                      <Lightbulb size={16} /> {t("agentTip")}
+                    </b>
+                    <br />
+                    {turn.result.tip}
+                  </div>
+                )}
               </div>
             ))}
             {pending && (
@@ -293,7 +377,17 @@ export function Assistant({
               </div>
             )}
           </div>
-          {!pending &&
+          {locked ? (
+            <div className="line">
+              <b>{t("chooseDemo")}</b>
+              {(["oneDemo", "monthDemo"] as const).map((p) => (
+                <button key={p} onClick={() => choose(p)}>
+                  {t(p)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            !pending &&
             (active?.proposal ? (
               <div className="line">
                 <button className="primary" onClick={() => confirm(true)}>
@@ -310,13 +404,21 @@ export function Assistant({
                     {t("agentSlot")} · {active.slot}
                   </button>
                 )}
-                {suggestions.map((key) => (
+                {(welcome
+                  ? ["whyPlan", "howDrip", "priceDemo"]
+                  : inline && !active
+                    ? ["nextQ", "agentMove", "whyPlan"]
+                    : inline
+                      ? suggestions.slice(0, 3)
+                      : suggestions
+                ).map((key) => (
                   <button key={key} onClick={() => submit(t(key))}>
                     {t(key)}
                   </button>
                 ))}
               </div>
-            ))}
+            ))
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -335,7 +437,7 @@ export function Assistant({
               onChange={(e) => ask(e.target.value)}
             />
             <button
-              disabled={!!pending || !question.trim()}
+              disabled={locked || !!pending || !question.trim()}
               className="primary"
               aria-label={t("send")}
             >

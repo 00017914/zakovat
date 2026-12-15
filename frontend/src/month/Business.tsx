@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Coins, ExternalLink, RotateCcw } from "lucide-react";
 import { t, fmt } from "./lang";
-import { actionCost } from "./price";
+import { subscription } from "./price";
 import { assumptions, forecast } from "./model";
 import { linkFor } from "./Overview";
 
@@ -15,14 +15,14 @@ const partners = [
   ],
   ["Fertika", "bizFert", "lux.jpg", linkFor("lux")],
 ];
-const scenarioKey = "suvpilot.scenario.v1";
+const scenarioKey = "suvpilot.scenario.v2";
 function readScenario(): typeof assumptions {
   try {
     const saved = JSON.parse(sessionStorage.getItem(scenarioKey) ?? "null");
     const valid = (x: number) => Number.isFinite(x) && x >= 0;
     if (
       saved &&
-      [saved.people, saved.actions, saved.price].every(valid) &&
+      [saved.market, saved.saving, saved.cost, saved.expenses].every(valid) &&
       [saved.slots, saved.rates].every(
         (a) =>
           Array.isArray(a) && a.length === partners.length && a.every(valid),
@@ -43,7 +43,8 @@ export function Business() {
       // Storage can be disabled in private browsing.
     }
   }, [v]);
-  const { tokens, fees, ads, paid, monthly, yearly } = forecast(v);
+  const { fees, ads } = forecast(v, 10, 6);
+  const saved = v.saving * v.cost;
   function money(x: number) {
     return fmt(x) + " " + t("bizUnit");
   }
@@ -72,64 +73,50 @@ export function Business() {
   }
   return (
     <main className="biz">
-      <h1>{t("bizTitle")}</h1>
-      <p>{t("bizIntro")}</p>
-      <div className="tip">{t("bizDemo")}</div>
-      <section className="revenue" aria-live="polite">
-        <div>
-          <small>{t("bizMonth")}</small>
-          <strong>{money(monthly)}</strong>
-        </div>
-        <div>
-          <small>{t("bizYear")}</small>
-          <strong>{money(yearly)}</strong>
-        </div>
-        <div className="split">
-          <span
-            style={{ width: (monthly ? (paid / monthly) * 100 : 0) + "%" }}
-          />
-          <span
-            style={{ width: (monthly ? (ads / monthly) * 100 : 0) + "%" }}
-          />
-        </div>
-        <div>
-          {t("bizTokens")} · {money(paid)}
-        </div>
-        <div>
-          {t("bizAds")} · {money(ads)}
-        </div>
-      </section>
+      <h1>{t("businessMode")}</h1>
       <section className="panel">
         <div className="line between">
           <h2>
-            <Coins /> {t("bizTokens")}
+            <Coins />
+            {t("priceDemo")}
           </h2>
           <button onClick={() => set(assumptions)}>
             <RotateCcw size={16} />
             {t("bizReset")}
           </button>
         </div>
-        <div className="gridForm">
-          {number("bizPeople", v.people, 100000, (n) =>
-            set({ ...v, people: n }),
-          )}
-          {number("bizCount", v.actions, 10000, (n) =>
-            set({ ...v, actions: n }),
-          )}
-          {number("bizPrice", v.price, 10000, (n) => set({ ...v, price: n }))}
+        <p>
+          {t("freeDemo")} · {t("perQuery")}
+        </p>
+        <div className="line">
+          <b>{t("oneDemo")}</b> {t("orDemo")} <b>{t("monthDemo")}</b>
         </div>
-        <div className="line between">
-          <span>
-            {t("bizOne")} · {actionCost} × {money(v.price)} ={" "}
-            <b>{money(actionCost * v.price)}</b>
-          </span>
-          <span>
-            {t("bizVolume")} · <b>{fmt(tokens)}</b>
-          </span>
+        <p>{t("comparison")}</p>
+      </section>
+      <section className="panel">
+        <h2>{t("saveTitle")}</h2>
+        <div className="gridForm">
+          {number("saveWater", v.saving, 100000, (n) =>
+            set({ ...v, saving: n }),
+          )}
+          {number("saveCost", v.cost, 100000, (n) => set({ ...v, cost: n }))}
+        </div>
+        <p>{t("saveHint")}</p>
+        <div className="revenue" aria-live="polite">
+          <div>
+            {t("saveGross")}
+            <strong>{money(saved)}</strong>
+          </div>
+          <div>
+            {t("saveNet")}
+            <strong>{money(saved - subscription)}</strong>
+          </div>
         </div>
       </section>
-      <h2>{t("bizPartners")}</h2>
-      <p>{t("bizExamples")}</p>
+      <h2>
+        {t("sponsorsDemo")} · {money(ads)}
+      </h2>
+      <p>{t("demoNotice")}</p>
       <div className="partnerGrid">
         {partners.map(([name, key, image, url], i) => (
           <article className="panel" key={name}>
@@ -149,10 +136,97 @@ export function Business() {
           </article>
         ))}
       </div>
-      <details>
-        <summary>{t("details")}</summary>
-        <p>{t("bizFormula")}</p>
-      </details>
+      <section className="panel">
+        <h2>
+          {t("launchDemo")} · {money(63000000)}
+        </h2>
+        {["salaryDemo", "hostDemo", "promoDemo", "reserveDemo", "gapDemo"].map(
+          (k, i) => (
+            <div key={k} className="line between">
+              <span>{t(k)}</span>
+              <b>{money([36, 6, 8, 10, 3][i] * 1000000)}</b>
+            </div>
+          ),
+        )}
+      </section>
+      <section className="panel">
+        <h2>{t("marketTitle")}</h2>
+        <a
+          href="https://uza.uz/fr/posts/chestvovanie-rabotnikov-selskogo-xozyaystva_665494"
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t("marketSource")}
+        </a>
+        <div className="gridForm">
+          {number("marketDemo", v.market, 1000000, (n) =>
+            set({ ...v, market: n }),
+          )}
+          {number("expenseDemo", v.expenses, 1000000000, (n) =>
+            set({ ...v, expenses: n }),
+          )}
+        </div>
+        <p>{t("growthDemo")}</p>
+        <small>{t("modelDemo")}</small>
+        {([3, 6] as const).map((months) => (
+          <div key={months}>
+            <h2>{t(months === 3 ? "stage3" : "stage6")}</h2>
+            <p>{t(months === 3 ? "goal3" : "goal6")}</p>
+            <div className="partnerGrid">
+              {[0.4, 5, 10].map((share) => {
+                const r = forecast(v, share, months);
+                return (
+                  <article className="case" key={share}>
+                    <h3>
+                      {fmt(share)}% · {r.people} {t("paidDemo")}
+                    </h3>
+                    {(
+                      [
+                        "paid",
+                        "sponsors",
+                        "costs",
+                        "profit",
+                        "monthly",
+                      ] as const
+                    ).map((k) => (
+                      <div key={k}>
+                        <small>{t("case" + k)}</small>
+                        <b className={r[k] < 0 ? "loss" : ""}>{money(r[k])}</b>
+                      </div>
+                    ))}
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </section>
+      <section className="panel">
+        <h2>{t("missionTitle")}</h2>
+        <p>{t("missionDemo")}</p>
+      </section>
     </main>
+  );
+}
+export function Offers() {
+  return (
+    <section className="offers">
+      <h2>{t("newsDemo")}</h2>
+      <small>{t("demoNotice")}</small>
+      <div className="offerGrid">
+        {partners.map(([name, , image, url], i) => (
+          <a key={name} href={url} target="_blank" rel="noreferrer">
+            <img alt="" src={"/products/" + image} />
+            <b>{name} ↗</b>
+            <span>{t(["bankDemo", "pipeDemo", "feedDemo"][i])}</span>
+          </a>
+        ))}
+        <div>
+          <span aria-hidden>🍪</span>
+          <b>{t("cookieDemo")}</b>
+          {t("cookieNote")}
+        </div>
+      </div>
+    </section>
   );
 }

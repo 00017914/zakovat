@@ -121,7 +121,7 @@ export function Sensor({ f }: { f: Field }) {
     <main className="sensor">
       <h1>{t("sensorTitle")}</h1>
       <p>{t("sensorIntro")}</p>
-      <div className="lab">
+      <div>
         <section className="panel">
           <div className="line between">
             <strong>
@@ -230,8 +230,8 @@ export function Sensor({ f }: { f: Field }) {
           </small>
           <small>{t("sensorNotes")}</small>
         </section>
-        <section className="panel">
-          <h3>{t("sensorDemo")}</h3>
+        <details className="panel">
+          <summary>{t("settingsSimple")}</summary>
           <label>
             {t("date")}
             <input
@@ -321,10 +321,10 @@ export function Sensor({ f }: { f: Field }) {
               <button onClick={() => reset([])}>{t("sensorDemo")}</button>
             </>
           )}
-        </section>
+        </details>
       </div>
-      <section className="panel">
-        <h3>{t("sensorHistory")}</h3>
+      <details className="panel">
+        <summary>{t("sensorHistory")}</summary>
         <svg
           role="img"
           aria-label={t("sensorValue")}
@@ -358,7 +358,7 @@ export function Sensor({ f }: { f: Field }) {
             </div>
           ))}
         </div>
-      </section>
+      </details>
     </main>
   );
 }

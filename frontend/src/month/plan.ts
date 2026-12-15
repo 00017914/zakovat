@@ -184,15 +184,12 @@ export function demos() {
     first,
     {
       ...field(),
-      demo: "dry",
-      region: "Nukus",
-      crop: "Cotton",
-      method: "ditch",
-      flow: 10,
-      mode: "scheduled",
-      days: [1, 4],
-      duration: 90,
-      start: "07:00",
+      demo: "autoPlot",
+      method: "drip",
+      meter: true,
+      flow: 12,
+      area: 0.25,
+      mode: "always",
     },
   ];
 }

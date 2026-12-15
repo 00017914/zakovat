@@ -49,11 +49,38 @@ UNAVAILABLE = {
 }
 
 
+HELP = [
+    (r"мульч|mulch|mulcha",
+     "Мульча — это слой, например, соломы на земле. Под ним влага испаряется медленнее. Перед поливом проверьте землю под слоем.",
+     "Mulcha — tuproq ustidagi somon kabi qoplama. U suvning bug‘lanishini sekinlashtiradi. Sug‘orishdan oldin tagidagi tuproqni tekshiring.",
+     "Mulch is a cover such as straw on the soil. It slows evaporation. Check the soil under it before watering."),
+    (r"дожд|ливень|rain|yomg.ir",
+     "После дождя проверьте землю рядом с корнями. Если она влажная, отложите полив и проверьте позже. Короткий дождь мог смочить только поверхность.",
+     "Yomg‘irdan keyin ildiz yonidagi tuproqni tekshiring. Nam bo‘lsa, sug‘orishni kechiktiring. Qisqa yomg‘ir faqat ustini ho‘llashi mumkin.",
+     "Check near the roots after rain. If the soil is moist, delay watering and check again later. A short shower may only wet the surface."),
+    (r"утром|вечером|время суток|жар[ауые]|morning|evening|hot weather|ertalab|kechqurun|issiq",
+     "Если можно выбрать время, поливайте рано утром. В прохладе меньше воды испаряется. Если воду дают только вечером, направляйте её к корням.",
+     "Imkon bo‘lsa, erta tongda sug‘oring. Salqinda suv kamroq bug‘lanadi. Suv faqat kechqurun kelsa, ildizga yo‘naltiring.",
+     "Early morning is a good time to water. Less water evaporates in the cool air. If water is only available in the evening, aim it at the roots."),
+    (r"желте|жёлт|желт[ыа]|вян|увяд|yellow|wilt|sarg.ay|so.lib",
+     "По одним листьям причину не определить. Проверьте землю у корней. Если она мокрая, не добавляйте воду сразу. Сфотографируйте листья с обеих сторон и покажите агроному.",
+     "Faqat barglarga qarab sababni aytish qiyin. Ildiz yonidagi tuproq ho‘l bo‘lsa, darrov suv quymang. Bargning ikki tomonini suratga olib agronomga ko‘rsating.",
+     "Leaves alone won’t tell you the cause. Check the soil near the roots. If wet, avoid adding more water right away. Show an agronomist photos of both sides of the leaves."),
+    (r"песчан|глин|sandy|clay|qumli|loyli",
+     "Песчаная почва быстро пропускает воду. Глинистая впитывает медленнее. Если вода собирается в лужи, сделайте паузу и проверьте, промокла ли земля у корней.",
+     "Qumli tuproq suvni tez o‘tkazadi. Loyli tuproq sekin shimadi. Suv to‘plansa, tanaffus qiling va ildiz yonidagi namlikni tekshiring.",
+     "Water moves quickly through sand. Clay absorbs it slowly. If puddles form, pause and check whether water reached the roots."),
+]
+
+
 def offline_answer(locale, question):
     q = question.casefold()
     if re.search("мороз|замерз|замёрз|похолодан|frost|freez|cold snap|sovuq|ayoz|muzla", q):
         return {"source": "guide", "answer": FROST[locale],
                 "link": "https://www.extension.arizona.edu/publication/frost-protection"}
+    for pattern, ru, uz, en in HELP:
+        if re.search(pattern, q):
+            return {"source": "faq", "answer": {"ru": ru, "uz-Latn": uz, "en": en}[locale]}
     for topic, expression in [
         ("feed", "удобр|подкорм|fertili|o.g.it"),
         ("next", "когда|ближайш|следующ|when|next|qachon|navbatdagi|keyingi"),

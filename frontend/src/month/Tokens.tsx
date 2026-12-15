@@ -3,7 +3,7 @@ import { Coins } from "lucide-react";
 import { fmt, t } from "./lang";
 
 export const TokenAccount = createContext("demo");
-import { actionCost } from "./price";
+import { freeTokens, actionCost } from "./price";
 export { actionCost };
 const changed = "suvpilot:usage";
 function subscribe(notify: () => void) {
@@ -25,15 +25,15 @@ export function useUsage() {
     localStorage.setItem(key, String(read(key) + 1));
     window.dispatchEvent(new Event(changed));
   }
-  return { count, total: count * actionCost, record };
+  return { key, count, total: count * actionCost, record };
 }
 export function Tokens({ compact = false }: { compact?: boolean }) {
   const { count, total } = useUsage();
-  const text = t("tokensUsed") + " · " + fmt(total);
+  const text = t("remaining") + " · " + fmt(Math.max(0, freeTokens - total));
   if (compact)
     return (
       <b className="usageBadge" title={text}>
-        <Coins size={16} /> {fmt(total)}
+        <Coins size={16} /> {fmt(Math.max(0, freeTokens - total))}
       </b>
     );
   return (
@@ -42,7 +42,7 @@ export function Tokens({ compact = false }: { compact?: boolean }) {
         <Coins size={17} /> {text}
       </strong>
       <small>
-        {t("tokenActions")} · {fmt(count)} · {t("tokensPer")} · {actionCost}
+        {count * actionCost >= freeTokens ? t("tariffs") : t("perQuery")}
       </small>
     </div>
   );

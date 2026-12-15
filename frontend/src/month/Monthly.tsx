@@ -29,7 +29,7 @@ import { Campaign } from "./Campaign";
 import "./monthly.css";
 import { Tour, Modes, sections, type Section } from "./Tour";
 import { Sensor } from "./Sensor";
-import { Business } from "./Business";
+import { Business, Offers } from "./Business";
 import "./portal.css";
 
 type Screen = Section | "tour" | "login";
@@ -86,7 +86,7 @@ function Logo() {
 export default function Monthly() {
   const [screen, screenTo] = useState<Screen>(screenFromHash);
   const [startGuide, guide] = useState(false);
-  const [sample] = useState(() => demos()[0]);
+  const [sample] = useState(() => demos()[1]);
   const [lang, language] = useState(initialLang);
   const [owner, user] = useState<AuthUser | null>(null),
     [state, set] = useState<State | null>(null);
@@ -122,7 +122,15 @@ export default function Monthly() {
     boot(true);
   }
   function open(section: Screen, wizard = false) {
-    if (section === "farmMode" && !ready && !busy) enter(null);
+    if (section === "farmMode" && !wizard) {
+      go(0);
+      if (!owner) {
+        select(0);
+        period(today().slice(0, 7));
+      }
+    }
+    if ((section === "farmMode" || section === "tour") && !ready && !busy)
+      enter(null);
     if (section === "login" && ready && !owner) {
       set(null);
       boot(false);
@@ -148,7 +156,12 @@ export default function Monthly() {
     return () => window.removeEventListener("popstate", back);
   }, []);
   useEffect(() => {
-    if (screen === "farmMode" && !busy && !ready) enter(null);
+    if (
+      (screen === "farmMode" || screen === "tour" || screen === "sensorMode") &&
+      !busy &&
+      !ready
+    )
+      enter(null);
     if (screen === "login" && owner && ready) open("farmMode");
   }, [screen, ready, owner, busy]);
   useEffect(() => {
@@ -179,6 +192,24 @@ export default function Monthly() {
       const cached: State | null = local ? JSON.parse(local) : null;
       if (!owner) {
         const next = cached || { fields: demos(), revision: 0 };
+        const old = next.fields[1];
+        if (old?.demo === "dry") {
+          const original: Field = {
+            ...field(),
+            id: old.id,
+            demo: "dry",
+            region: "Nukus",
+            crop: "Cotton",
+            method: "ditch",
+            flow: 10,
+            mode: "scheduled",
+            days: [1, 4],
+            duration: 90,
+            start: "07:00",
+          };
+          if (JSON.stringify(original) === JSON.stringify(old))
+            next.fields[1] = sample;
+        }
         localStorage.setItem(key, JSON.stringify(next));
         set(next);
         return;
@@ -304,9 +335,11 @@ export default function Monthly() {
       <button className="brand" onClick={() => open("tour")}>
         <Logo />
       </button>
-      <button className="tourBtn" onClick={() => open("tour")}>
-        {t("tour")}
-      </button>
+      {screen !== "tour" && (
+        <button className="tourBtn" onClick={() => open("tour")}>
+          {t("tour")}
+        </button>
+      )}
       {languages}
       {owner ? (
         <button onClick={logout} disabled={sending}>
@@ -321,7 +354,7 @@ export default function Monthly() {
           {t("login")}
         </button>
       )}
-      <Modes active={screen} open={open} />
+      {screen !== "tour" && <Modes active={screen} open={open} />}
     </div>
   );
   if (
@@ -333,33 +366,35 @@ export default function Monthly() {
       <div className="sp portal">
         {portalHeader}
         {screen === "tour" ? (
-          <Tour open={open} />
+          <TokenAccount.Provider value={owner?.email || "demo"}>
+            <Tour
+              open={open}
+              lang={lang}
+              create={(next) => {
+                if (!ready || !state || !createFromChat(next)) return false;
+                history.pushState(null, "", "#farmMode");
+                screenTo("farmMode");
+                return true;
+              }}
+            />
+          </TokenAccount.Provider>
         ) : screen === "businessMode" ? (
           <Business />
         ) : (
           <>
-            <div className="sensorSelection">
-              {fields.length > 0 ? (
-                <label>
-                  {t("change")}
-                  <select
-                    value={index}
-                    onChange={(e) => select(+e.target.value)}
-                  >
-                    {fields.map((x, i) => (
-                      <option key={x.id} value={i}>
-                        {label(x)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : (
-                <small>
-                  {t("qibray")} · {t("demo")}
-                </small>
-              )}
+            <Sensor
+              f={
+                fields.find(
+                  (x) => x.demo === "autoPlot" && x.method === "drip",
+                ) || sample
+              }
+            />
+            <div className="nextDemo">
+              <button className="primary" onClick={() => open("businessMode")}>
+                {t("pitchDemo")}
+                <ArrowRight />
+              </button>
             </div>
-            <Sensor key={(f || sample).id} f={f || sample} />
           </>
         )}
       </div>
@@ -436,6 +471,44 @@ export default function Monthly() {
         </section>
       </div>
     );
+  if (!owner && tab === 0 && f?.demo === "qibray" && !newField)
+    return (
+      <div className="sp portal">
+        {portalHeader}
+        <main>
+          <div className="line between">
+            <h2>
+              {t("farmMode")} · {label(f)}
+            </h2>
+            <small>
+              {t(f.crop)} · {t("demoOnly")}
+            </small>
+          </div>
+          <div className="duo">
+            <Planner
+              simple
+              create={createFromChat}
+              key={f.id + month}
+              f={f}
+              month={month}
+              tab={tab}
+              update={update}
+              go={go}
+              chat={false}
+              close={() => assist(false)}
+              lang={lang}
+            />
+          </div>
+          <Offers />
+          <div className="nextDemo">
+            <button className="primary" onClick={() => open("sensorMode")}>
+              {t("switchDemo")}
+              <ArrowRight />
+            </button>
+          </div>
+        </main>
+      </div>
+    );
   return (
     <div className="sp">
       {portalHeader}
@@ -488,7 +561,12 @@ export default function Monthly() {
                         aria-label={t("change")}
                         value={index}
                         onChange={(e) => {
-                          select(+e.target.value);
+                          const i = +e.target.value;
+                          if (fields[i].demo === "autoPlot") {
+                            open("sensorMode");
+                            return;
+                          }
+                          select(i);
                           create(null);
                           assist(false);
                         }}

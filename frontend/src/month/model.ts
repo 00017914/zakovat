@@ -1,23 +1,42 @@
-import { actionCost } from "./price";
+import { actionCost, subscription, freeTokens, queryPrice } from "./price";
 export const assumptions = {
-  people: 100,
-  actions: 20,
-  price: 5,
+  market: 5600,
+  saving: 100,
+  cost: 500,
+  expenses: 14000000,
   slots: [1, 2, 2],
-  rates: [1500000, 700000, 500000],
+  rates: [1800000, 850000, 650000],
 };
-export function forecast(v: typeof assumptions) {
-  const tokens = v.people * v.actions * actionCost;
+export function charge(tokens: number) {
+  return (
+    Math.max(0, Math.ceil((tokens - freeTokens) / actionCost)) * queryPrice
+  );
+}
+export function forecast(v: typeof assumptions, share: number, months: 3 | 6) {
   const fees = v.slots.map((n, i) => n * v.rates[i]);
-  const ads = fees.reduce((n, x) => n + x, 0);
-  const paid = tokens * v.price;
+  const ads = fees.reduce((a, b) => a + b, 0);
+  let paid = 0,
+    sponsors = 0,
+    people = 0,
+    monthly = 0;
+  for (let month = 1; month <= months; month++) {
+    people = Math.round((((v.market * share) / 100) * month) / 6);
+    const placements = month <= 3 ? ads / 2 : ads;
+    paid += people * subscription;
+    sponsors += placements;
+    monthly =
+      people * subscription + placements - (month <= 3 ? 21000000 : v.expenses);
+  }
+  const costs = 63000000 + (months - 3) * v.expenses;
   return {
+    people,
     fees,
     ads,
-    tokens,
     paid,
-    monthly: paid + ads,
-    yearly: 12 * (paid + ads),
+    sponsors,
+    costs,
+    monthly,
+    profit: paid + sponsors - costs,
   };
 }
 export function parseReadings(csv: string) {

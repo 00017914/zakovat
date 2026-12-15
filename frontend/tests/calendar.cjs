@@ -39,14 +39,17 @@ function compile(file) {
 }
 const plan = compile("src/month/plan.ts");
 const model = compile("src/month/model.ts");
-const income = model.forecast(model.assumptions);
-assert.equal(income.tokens, 20000);
-assert.equal(income.monthly, 4000000);
-assert.equal(income.yearly, 48000000);
-assert.equal(
-  model.forecast({ ...model.assumptions, price: 0 }).monthly,
-  income.ads,
-);
+const income = model.forecast(model.assumptions, 10, 6);
+assert.equal(income.people, 560);
+assert.equal(income.ads, 4800000);
+assert.equal(income.sponsors, 21600000);
+assert.equal(income.monthly, 2000000);
+assert.equal(income.costs, 105000000);
+assert.equal(income.profit, income.paid + income.sponsors - income.costs);
+assert.equal(model.forecast(model.assumptions, 0.4, 3).people, 11);
+assert.equal(model.forecast(model.assumptions, 5, 6).people, 280);
+assert.equal(model.charge(200), 0);
+assert.equal(model.charge(210), 1000);
 assert.throws(() => model.parseReadings("moisture\n120\n20"));
 assert.throws(() => model.parseReadings("moisture\n7\nNaN"));
 const readings = model.parseReadings(

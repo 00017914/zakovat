@@ -457,3 +457,187 @@
     display: none;
   }
 }
+.sp .duo,
+.sp .offerGrid,
+.sp .routes,
+.sp .inlineAgent,
+.sp .case {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.sp .duo {
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 16px 0 28px;
+}
+.sp .duo > * {
+  margin: 0;
+  min-width: 0;
+}
+.sp .inlineAgent {
+  order: -1;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(16px, 2vw, 28px);
+  background: white;
+  border: 1px solid #b5dbcc;
+  box-shadow: 0 12px 40px #1746380c;
+}
+.sp .inlineAgent .dialogue {
+  min-height: 110px;
+  max-height: 325px;
+  font-size: 19px;
+}
+.sp .inlineAgent h3 {
+  font-size: 23px;
+}
+.sp .inlineAgent .suggestions {
+  max-height: none;
+}
+.sp .inlineAgent input {
+  min-width: 0;
+}
+.sp .routes button {
+  justify-content: flex-start;
+  text-align: left;
+  gap: 14px;
+  border-radius: 22px;
+  padding: 24px;
+  background: white;
+  min-height: 110px;
+}
+.sp .routes b,
+.sp .offers b {
+  font-size: 20px;
+  display: block;
+  line-height: 1.25;
+}
+.sp .routes svg:last-child {
+  margin-left: auto;
+}
+.sp .routes button:first-child {
+  background:
+    linear-gradient(90deg, #093f32fa, #093f32ab),
+    url(/products/field.jpg) center/cover;
+  color: white;
+}
+.sp .routes button:first-child small {
+  color: white;
+}
+.sp .routes button:nth-child(2) {
+  background: #e0f2fc;
+  color: #10496b;
+}
+.sp .routes button:hover,
+.sp .offers a:hover {
+  box-shadow: 0 6px 15px #164d3820;
+  transform: translateY(-2px);
+}
+.sp .shortPlan .event {
+  padding: 12px;
+}
+.sp .shortPlan .line {
+  margin: 10px 0 0;
+}
+.sp .offerGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 16px 0;
+}
+.sp .offerGrid > * {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 20px;
+  background: white;
+  color: #154b40;
+  text-decoration: none;
+  line-height: 1.4;
+}
+.sp .offerGrid img {
+  height: 65px;
+  width: 100%;
+  object-fit: contain;
+  object-position: left;
+}
+.sp .offerGrid > div {
+  background: #ffedca;
+  color: #684212;
+}
+.sp .offerGrid > div span {
+  font-size: 44px;
+}
+.sp .nextDemo {
+  display: flex;
+  justify-content: center;
+  padding: 20px 12px 45px;
+}
+.sp .nextDemo button {
+  font-size: 19px;
+  padding: 18px 24px;
+}
+.sp.portal main.sensor {
+  padding-bottom: 0;
+  max-width: 800px;
+}
+.sp .case {
+  padding: 18px;
+  background: #eef7f2;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.sp .case b {
+  display: block;
+  font-size: 18px;
+  color: #095340;
+}
+.sp .case .loss {
+  color: #a13420;
+}
+.sp .case > div:nth-last-child(2) {
+  padding-top: 10px;
+  border-top: 1px solid #aac8bd;
+}
+.sp .biz .panel h2 {
+  margin: 18px 0 10px;
+}
+@media (max-width: 850px) {
+  .sp .duo {
+    grid-template-columns: 100%;
+  }
+  .sp .welcome .routes {
+    order: -2;
+    gap: 8px;
+  }
+  .sp .routes button {
+    min-height: 64px;
+    padding: 14px;
+  }
+  .sp .offerGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sp .inlineAgent .dialogue {
+    min-height: 52px;
+  }
+}
+@media (max-width: 520px) {
+  .sp .offerGrid {
+    grid-template-columns: 100%;
+  }
+  .sp .modebar button {
+    font-size: 13px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 5px;
+  }
+  .sp .portalHeader .tourBtn {
+    display: inline-flex;
+  }
+  .sp .inlineAgent .suggestions button {
+    font-size: 13px;
+  }
+  .sp .biz .partnerGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

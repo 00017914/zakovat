@@ -45,6 +45,7 @@ type Props = {
   tab: number;
   update: (f: Field) => boolean;
   go: (n: number, keepAgent?: boolean) => void;
+  simple?: boolean;
   chat: boolean;
   close: () => void;
   lang: string;
@@ -56,6 +57,7 @@ export function Planner({
   tab,
   update,
   go,
+  simple = false,
   chat,
   close,
   lang,
@@ -91,6 +93,19 @@ export function Planner({
       active = false;
     };
   }, [body, retry]);
+  useEffect(() => {
+    if (
+      !simple ||
+      !days.length ||
+      days[0].date.slice(0, 7) !== month ||
+      f.made.includes(month) ||
+      f.tasks.some((x) => x.date.startsWith(month) && !x.done)
+    )
+      return;
+    const tasks = generate(f, days);
+    if (tasks.length > f.tasks.length)
+      update({ ...f, tasks, made: [...f.made, month] });
+  }, [simple, days, month, f]);
   const s = summary(f, month, days);
   const {
     events,
@@ -364,7 +379,12 @@ export function Planner({
                 ? t("conflict")
                 : ""}
         </strong>
-        {e.kind === "water" && (
+        {simple && e.kind === "water" && (
+          <small>
+            {fmt(e.minutes)} {t("waterMinutes")}
+          </small>
+        )}
+        {!simple && e.kind === "water" && (
           <p>
             {fmt(e.minutes)} {t("waterMinutes")} · {t(f.method)} · {t(f.source)}
           </p>
@@ -414,351 +434,390 @@ export function Planner({
   }
   return (
     <>
-      {tab !== 2 && (
-        <>
+      {simple ? (
+        <section className="panel shortPlan">
+          <h2>{t("schedule")}</h2>
+          <p>{t("planShort")}</p>
           {error ? (
-            <p role="alert">
-              {t("error")}{" "}
-              <button onClick={() => reload(retry + 1)}>{t("retry")}</button>
-            </p>
+            <button onClick={() => reload(retry + 1)}>{t("retry")}</button>
           ) : !days.length ? (
-            <p role="status">{t("loading")}</p>
+            <p>{t("loading")}</p>
           ) : null}
-          {tab === 0 ? (
-            <>
-              <section className="hero">
-                <div>
-                  <span>
-                    <Droplets />
-                    {t("need")}
-                  </span>
-                  <h1>{days.length ? "≈ " + vol(need) : "—"}</h1>
-                  <p>
-                    <CloudSun />
-                    {t("forecast")} · {forecast} {t("days")}
-                  </p>
-                  <small>
-                    {sample
-                      ? t("sample")
-                      : days.length > forecast
-                        ? t("climate")
-                        : ""}
-                  </small>
-                </div>
-                <div className="heroAction">{primary}</div>
-              </section>
-              <div className="line shortcuts">
-                <button
-                  onClick={() =>
-                    document
-                      .getElementById("month-calculation")
-                      ?.scrollIntoView()
-                  }
-                >
-                  <Droplets />
-                  {t("monthly")}
-                </button>
-                <button
-                  onClick={() =>
-                    document.getElementById("nutrition")?.scrollIntoView()
-                  }
-                >
-                  <Sprout />
-                  {t("calcFeed")}
-                </button>
-                <button
-                  onClick={() => {
-                    showList(true);
-                    go(1);
-                  }}
-                >
-                  <CalendarDays />
-                  {t("schedule")}
-                </button>
-              </div>
-              {metrics}
-              {!next && <p>{t("noPending")}</p>}
-              {next && (
-                <button
-                  className="upcoming"
-                  onClick={() => {
-                    choose(next.date);
-                    showList(false);
-                    go(1);
-                  }}
-                >
-                  <CalendarDays />
-                  <span>
-                    <small>{t("next")}</small>
-                    {show(next)}
-                  </span>
-                  <ChevronRight />
-                </button>
-              )}
-            </>
-          ) : (
-            <>
-              <section className="panel">
-                <div className="line between">
-                  <h2>{t("calendar")}</h2>
-                  {primary}
-                </div>
-                <small>{t("planHint")}</small>
-                <small>
-                  {t("need")} · {days.length ? vol(need) : "—"}
-                </small>
-                {notice && <p role="status">{t(notice)}</p>}
-                <div className="line views">
+          {water
+            .filter((e) => !e.done)
+            .sort(
+              (a, b) =>
+                Number(a.date + "T" + a.time < stamp) -
+                Number(b.date + "T" + b.time < stamp),
+            )
+            .slice(0, 2)
+            .map((e) => row(e))}
+          {!water.some((e) => !e.done) &&
+            (made ? <p>{t("noPending")}</p> : primary)}
+          <div className="line">
+            <button onClick={() => go(1)}>{t("moreDemo")}</button>
+            <button onClick={() => go(2)}>{t("settingsSimple")}</button>
+          </div>
+        </section>
+      ) : (
+        tab !== 2 && (
+          <>
+            {error ? (
+              <p role="alert">
+                {t("error")}{" "}
+                <button onClick={() => reload(retry + 1)}>{t("retry")}</button>
+              </p>
+            ) : !days.length ? (
+              <p role="status">{t("loading")}</p>
+            ) : null}
+            {tab === 0 ? (
+              <>
+                <section className="hero">
+                  <div>
+                    <span>
+                      <Droplets />
+                      {t("need")}
+                    </span>
+                    <h1>{days.length ? "≈ " + vol(need) : "—"}</h1>
+                    <p>
+                      <CloudSun />
+                      {t("forecast")} · {forecast} {t("days")}
+                    </p>
+                    <small>
+                      {sample
+                        ? t("sample")
+                        : days.length > forecast
+                          ? t("climate")
+                          : ""}
+                    </small>
+                  </div>
+                  <div className="heroAction">{primary}</div>
+                </section>
+                <div className="line shortcuts">
                   <button
-                    aria-pressed={list}
+                    onClick={() =>
+                      document
+                        .getElementById("month-calculation")
+                        ?.scrollIntoView()
+                    }
+                  >
+                    <Droplets />
+                    {t("monthly")}
+                  </button>
+                  <button
+                    onClick={() =>
+                      document.getElementById("nutrition")?.scrollIntoView()
+                    }
+                  >
+                    <Sprout />
+                    {t("calcFeed")}
+                  </button>
+                  <button
                     onClick={() => {
                       showList(true);
-                      edit(null);
+                      go(1);
                     }}
                   >
+                    <CalendarDays />
                     {t("schedule")}
                   </button>
+                </div>
+                {metrics}
+                {!next && <p>{t("noPending")}</p>}
+                {next && (
                   <button
-                    aria-pressed={!list}
+                    className="upcoming"
                     onClick={() => {
+                      choose(next.date);
                       showList(false);
-                      edit(null);
+                      go(1);
                     }}
                   >
-                    {t("byDate")}
+                    <CalendarDays />
+                    <span>
+                      <small>{t("next")}</small>
+                      {show(next)}
+                    </span>
+                    <ChevronRight />
                   </button>
-                </div>
-                {list ? (
-                  <>
-                    <div className="line between">
-                      <strong>
-                        {t("water")} · {water.filter((e) => e.done).length} /{" "}
-                        {water.length}
-                      </strong>
-                      <button
-                        onClick={() => {
-                          const [a, b] = windowFor(f, date);
-                          edit({
-                            ...task(date, clock(f.mode === "always" ? 360 : a)),
-                            minutes: Math.min(30, b - a || 30),
-                          });
-                        }}
-                      >
-                        <Plus />
-                        {t("add")}
-                      </button>
-                    </div>
-                    {editor && !events.some((e) => e.id === editor.id) && (
-                      <Editor
-                        key={editor.id}
-                        f={f}
-                        item={editor}
-                        save={save}
-                        close={() => edit(null)}
-                      />
-                    )}
-                    {!events.length && <p>{t("scheduleEmpty")}</p>}
-                    <div className="scheduleRows">
-                      {events.map((e) => row(e))}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="legend">
-                      {[...types, "done", "conflict"].map((k) => {
-                        const Icon =
-                          k === "done"
-                            ? Check
-                            : k === "conflict"
-                              ? AlertTriangle
-                              : icons[k as Task["kind"]];
-                        return (
-                          <span
-                            key={k}
-                            className={k === "conflict" ? "problem" : k}
-                          >
-                            <Icon size={16} />
-                            {t(k)}
-                          </span>
-                        );
-                      })}
-                    </div>
-                    <div className="calendar">
-                      {week().map((name, i) => (
-                        <small key={i}>{name}</small>
-                      ))}
-                      {calendar.map((d, i) => {
-                        const list = events.filter((e) => e.date === d);
-                        const kinds = [
-                          ...new Set(
-                            list.map((e) =>
-                              e.done
-                                ? "done"
-                                : issues(f, e)
-                                  ? "problem"
-                                  : e.kind,
-                            ),
-                          ),
-                        ];
-                        return (
-                          <button
-                            key={d}
-                            style={
-                              !i
-                                ? { gridColumnStart: weekday(d) + 1 }
-                                : undefined
-                            }
-                            aria-pressed={date === d}
-                            className={d === current ? "today" : ""}
-                            onClick={() => {
-                              choose(d);
-                              edit(null);
-                              notify("");
-                            }}
-                            aria-label={[dateText(d), ...list.map(show)].join(
-                              ", ",
-                            )}
-                          >
-                            {i + 1}
-                            <span>
-                              {kinds.map((k) => {
-                                const Icon =
-                                  k === "done"
-                                    ? Check
-                                    : k === "problem"
-                                      ? AlertTriangle
-                                      : icons[k as Task["kind"]];
-                                return <Icon key={k} className={k} size={16} />;
-                              })}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="line between">
-                      <h3>
-                        {dateText(date)}{" "}
-                        {date === current ? "· " + t("today") : ""}
-                      </h3>
-                      <button
-                        onClick={() => {
-                          const [a, b] = windowFor(f, date);
-                          edit({
-                            ...task(date, clock(f.mode === "always" ? 360 : a)),
-                            minutes: Math.min(30, b - a || 30),
-                          });
-                        }}
-                      >
-                        <Plus />
-                        {t("add")}
-                      </button>
-                    </div>
-                    {days
-                      .filter((d) => d.date === date)
-                      .map((d) => (
-                        <small key={date}>
-                          {t("dayNeed")} · {vol(d.need * f.factor)} ·{" "}
-                          {t("rain")} {fmt(d.rain)} ·{" "}
-                          {d.source === "Open-Meteo" ? d.source : t(d.source)} ·{" "}
-                          {t("window")}{" "}
-                          {windowFor(f, date).map(clock).join("–")}
-                        </small>
-                      ))}
-                    {editor ? (
-                      <Editor
-                        key={editor.id}
-                        f={f}
-                        item={editor}
-                        save={save}
-                        close={() => edit(null)}
-                      />
-                    ) : events.some((e) => e.date === date) ? (
-                      events.filter((e) => e.date === date).map((e) => row(e))
-                    ) : (
-                      <p>{t("empty")}</p>
-                    )}
-                  </>
                 )}
-              </section>
-              {metrics}
-            </>
-          )}
-          <Totals f={f} s={s} month={month} ready={!!days.length} />
-          <Nutrition f={f} date={date} water={water} save={save} />
-          <section className="panel">
-            <h2>{t("tips")}</h2>
-            {lastTip && (
-              <div className="tip">
-                <b>{t("agentLast")}</b>
-                <p>{lastTip}</p>
-              </div>
+              </>
+            ) : (
+              <>
+                <section className="panel">
+                  <div className="line between">
+                    <h2>{t("calendar")}</h2>
+                    {primary}
+                  </div>
+                  <small>{t("planHint")}</small>
+                  <small>
+                    {t("need")} · {days.length ? vol(need) : "—"}
+                  </small>
+                  {notice && <p role="status">{t(notice)}</p>}
+                  <div className="line views">
+                    <button
+                      aria-pressed={list}
+                      onClick={() => {
+                        showList(true);
+                        edit(null);
+                      }}
+                    >
+                      {t("schedule")}
+                    </button>
+                    <button
+                      aria-pressed={!list}
+                      onClick={() => {
+                        showList(false);
+                        edit(null);
+                      }}
+                    >
+                      {t("byDate")}
+                    </button>
+                  </div>
+                  {list ? (
+                    <>
+                      <div className="line between">
+                        <strong>
+                          {t("water")} · {water.filter((e) => e.done).length} /{" "}
+                          {water.length}
+                        </strong>
+                        <button
+                          onClick={() => {
+                            const [a, b] = windowFor(f, date);
+                            edit({
+                              ...task(
+                                date,
+                                clock(f.mode === "always" ? 360 : a),
+                              ),
+                              minutes: Math.min(30, b - a || 30),
+                            });
+                          }}
+                        >
+                          <Plus />
+                          {t("add")}
+                        </button>
+                      </div>
+                      {editor && !events.some((e) => e.id === editor.id) && (
+                        <Editor
+                          key={editor.id}
+                          f={f}
+                          item={editor}
+                          save={save}
+                          close={() => edit(null)}
+                        />
+                      )}
+                      {!events.length && <p>{t("scheduleEmpty")}</p>}
+                      <div className="scheduleRows">
+                        {events.map((e) => row(e))}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="legend">
+                        {[...types, "done", "conflict"].map((k) => {
+                          const Icon =
+                            k === "done"
+                              ? Check
+                              : k === "conflict"
+                                ? AlertTriangle
+                                : icons[k as Task["kind"]];
+                          return (
+                            <span
+                              key={k}
+                              className={k === "conflict" ? "problem" : k}
+                            >
+                              <Icon size={16} />
+                              {t(k)}
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <div className="calendar">
+                        {week().map((name, i) => (
+                          <small key={i}>{name}</small>
+                        ))}
+                        {calendar.map((d, i) => {
+                          const list = events.filter((e) => e.date === d);
+                          const kinds = [
+                            ...new Set(
+                              list.map((e) =>
+                                e.done
+                                  ? "done"
+                                  : issues(f, e)
+                                    ? "problem"
+                                    : e.kind,
+                              ),
+                            ),
+                          ];
+                          return (
+                            <button
+                              key={d}
+                              style={
+                                !i
+                                  ? { gridColumnStart: weekday(d) + 1 }
+                                  : undefined
+                              }
+                              aria-pressed={date === d}
+                              className={d === current ? "today" : ""}
+                              onClick={() => {
+                                choose(d);
+                                edit(null);
+                                notify("");
+                              }}
+                              aria-label={[dateText(d), ...list.map(show)].join(
+                                ", ",
+                              )}
+                            >
+                              {i + 1}
+                              <span>
+                                {kinds.map((k) => {
+                                  const Icon =
+                                    k === "done"
+                                      ? Check
+                                      : k === "problem"
+                                        ? AlertTriangle
+                                        : icons[k as Task["kind"]];
+                                  return (
+                                    <Icon key={k} className={k} size={16} />
+                                  );
+                                })}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="line between">
+                        <h3>
+                          {dateText(date)}{" "}
+                          {date === current ? "· " + t("today") : ""}
+                        </h3>
+                        <button
+                          onClick={() => {
+                            const [a, b] = windowFor(f, date);
+                            edit({
+                              ...task(
+                                date,
+                                clock(f.mode === "always" ? 360 : a),
+                              ),
+                              minutes: Math.min(30, b - a || 30),
+                            });
+                          }}
+                        >
+                          <Plus />
+                          {t("add")}
+                        </button>
+                      </div>
+                      {days
+                        .filter((d) => d.date === date)
+                        .map((d) => (
+                          <small key={date}>
+                            {t("dayNeed")} · {vol(d.need * f.factor)} ·{" "}
+                            {t("rain")} {fmt(d.rain)} ·{" "}
+                            {d.source === "Open-Meteo" ? d.source : t(d.source)}{" "}
+                            · {t("window")}{" "}
+                            {windowFor(f, date).map(clock).join("–")}
+                          </small>
+                        ))}
+                      {editor ? (
+                        <Editor
+                          key={editor.id}
+                          f={f}
+                          item={editor}
+                          save={save}
+                          close={() => edit(null)}
+                        />
+                      ) : events.some((e) => e.date === date) ? (
+                        events.filter((e) => e.date === date).map((e) => row(e))
+                      ) : (
+                        <p>{t("empty")}</p>
+                      )}
+                    </>
+                  )}
+                </section>
+                {metrics}
+              </>
             )}
-            <small>{t("monthHint")}</small>
-            <div className="stats">
-              {[
-                ["done", done.length],
-                ["left", events.length - done.length],
-                ...[...groups].map(([name, n]) => [
-                  name,
-                  fmt(n) + " " + t("kg"),
-                ]),
-              ].map(([k, v], i) => (
-                <div key={i}>
-                  <small>{i < 2 ? t(String(k)) : k}</small>
-                  <strong>{v}</strong>
+            <Totals f={f} s={s} month={month} ready={!!days.length} />
+            <Nutrition f={f} date={date} water={water} save={save} />
+            <section className="panel">
+              <h2>{t("tips")}</h2>
+              {lastTip && (
+                <div className="tip">
+                  <b>{t("agentLast")}</b>
+                  <p>{lastTip}</p>
                 </div>
+              )}
+              <small>{t("monthHint")}</small>
+              <div className="stats">
+                {[
+                  ["done", done.length],
+                  ["left", events.length - done.length],
+                  ...[...groups].map(([name, n]) => [
+                    name,
+                    fmt(n) + " " + t("kg"),
+                  ]),
+                ].map(([k, v], i) => (
+                  <div key={i}>
+                    <small>{i < 2 ? t(String(k)) : k}</small>
+                    <strong>{v}</strong>
+                  </div>
+                ))}
+              </div>
+              {!f.meter && <small>{t("unmetered")}</small>}
+              {tips.map((tip, i) => (
+                <p key={i} className="tip">
+                  {tip}
+                </p>
               ))}
-            </div>
-            {!f.meter && <small>{t("unmetered")}</small>}
-            {tips.map((tip, i) => (
-              <p key={i} className="tip">
-                {tip}
-              </p>
-            ))}
-            {sample && <p role="alert">{t("sampleNote")}</p>}
-            <button onClick={() => window.print()}>{t("report")}</button>
-            <details>
-              <summary>{t("details")}</summary>
-              <p>{t("formula")}</p>
-              <p>
-                {t(f.stage)} × {fmt(f.factor)} · {t(f.source)} · {t(f.mode)} ·{" "}
-                {t("flow")} {fmt(f.flow)}
-              </p>
-              <p>
-                {t("historyWater")} · {vol(used)}
-              </p>
-              <p>
-                {t("cost")} ·{" "}
-                {fmt(
-                  (f.billing === "area" ? f.area : actual + planned) * f.price,
-                )}{" "}
-                · {t(f.billing === "area" ? "land" : "volume")}
-              </p>
-              <Week key={body} body={body} />
-              <p>
-                {t("spent")} · {fmt(sum(done.map((e) => e.cost)))}
-              </p>
-            </details>
-            <details>
-              <summary>
-                {t("history")} · {done.length}
-              </summary>
-              {!f.tasks.some(
-                (e) => e.date.startsWith(month) && (e.done || e.cancel),
-              ) && <p>{t("empty")}</p>}
-              {f.tasks
-                .filter((e) => e.date.startsWith(month) && (e.done || e.cancel))
-                .sort((a, b) => b.date.localeCompare(a.date))
-                .map((e) => row(e, true))}
-            </details>
-          </section>
-        </>
+              {sample && <p role="alert">{t("sampleNote")}</p>}
+              <button onClick={() => window.print()}>{t("report")}</button>
+              <details>
+                <summary>{t("details")}</summary>
+                <p>{t("formula")}</p>
+                <p>
+                  {t(f.stage)} × {fmt(f.factor)} · {t(f.source)} · {t(f.mode)} ·{" "}
+                  {t("flow")} {fmt(f.flow)}
+                </p>
+                <p>
+                  {t("historyWater")} · {vol(used)}
+                </p>
+                <p>
+                  {t("cost")} ·{" "}
+                  {fmt(
+                    (f.billing === "area" ? f.area : actual + planned) *
+                      f.price,
+                  )}{" "}
+                  · {t(f.billing === "area" ? "land" : "volume")}
+                </p>
+                <Week key={body} body={body} />
+                <p>
+                  {t("spent")} · {fmt(sum(done.map((e) => e.cost)))}
+                </p>
+              </details>
+              <details>
+                <summary>
+                  {t("history")} · {done.length}
+                </summary>
+                {!f.tasks.some(
+                  (e) => e.date.startsWith(month) && (e.done || e.cancel),
+                ) && <p>{t("empty")}</p>}
+                {f.tasks
+                  .filter(
+                    (e) => e.date.startsWith(month) && (e.done || e.cancel),
+                  )
+                  .sort((a, b) => b.date.localeCompare(a.date))
+                  .map((e) => row(e, true))}
+              </details>
+            </section>
+          </>
+        )
       )}
       {bank && !chat && tab === 1 && f.method !== "drip" && (
         <Bank close={() => popup(false)} />
       )}
-      {chat && (
+      {(simple || chat) && (
         <Assistant
+          inline={simple}
           create={create}
           key={lang}
           facts={facts}
