@@ -1,4 +1,11 @@
 {
+  "askIntro": "Ask a question or pick a topic.",
+  "frostQ": "How do I protect plants from frost?",
+  "nextQ": "When is the next irrigation?",
+  "waterQ": "How much water is needed this month?",
+  "guideSource": "Guide · University of Arizona",
+  "limitAI": "Request limit reached. Please try again later.",
+  "localAnswer": "From your field data",
   "schedule": "Monthly schedule",
   "byDate": "Calendar",
   "watered": "Irrigation completed",

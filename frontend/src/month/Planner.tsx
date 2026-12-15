@@ -13,7 +13,7 @@ import {
   Bot,
   ArrowRight,
 } from "lucide-react";
-import { api, type RecommendationResult } from "../lib/api";
+import { api, ApiError, type RecommendationResult } from "../lib/api";
 import { Bank, showBank } from "./Campaign";
 import { Totals, Nutrition } from "./Overview";
 import { Editor } from "./Forms";
@@ -749,7 +749,39 @@ export function Planner({
         <Bank close={() => popup(false)} />
       )}
       {chat && (
-        <Assistant key={lang + facts} facts={facts} lang={lang} close={close} />
+        <Assistant
+          key={lang}
+          facts={facts}
+          lang={lang}
+          close={close}
+          answers={{
+            next: (() => {
+              const upcoming = water.find(
+                (e) => !e.done && e.date + "T" + e.time >= stamp,
+              );
+              return upcoming
+                ? show(upcoming) +
+                    (issues(f, upcoming) ? " · " + t("review") : "")
+                : t("noPending");
+            })(),
+            water: days.length
+              ? [
+                  t("need") + " · ≈ " + vol(need),
+                  t("planned") + " · " + vol(planned),
+                  t("actual") + " · " + vol(actual),
+                  sample ? t("sample") : t("climate"),
+                ].join("\n")
+              : t("insufficient"),
+            feed: [
+              t("perMonthFeed") + " · " + counts[1],
+              ...events
+                .filter((e) => e.kind === "feed")
+                .slice(0, 4)
+                .map((e) => show(e) + " · " + t(status(f, e))),
+              t("check"),
+            ].join("\n"),
+          }}
+        />
       )}
     </>
   );
@@ -801,13 +833,48 @@ export function Assistant({
   facts,
   lang,
   close,
+  answers,
 }: {
+  answers?: Record<string, string>;
   facts: string;
   lang: string;
   close: () => void;
 }) {
   const [answer, set] = useState(""),
+    [question, ask] = useState(""),
+    [sent, remember] = useState(""),
+    [source, credit] = useState(""),
     [busy, wait] = useState(false);
+  async function submit(text: string) {
+    const q = text.trim();
+    if (!q || busy) return;
+    remember(q);
+    ask("");
+    wait(true);
+    set("");
+    credit("");
+    try {
+      const r = await api<{ answer: string; source: string; topic?: string }>(
+        "/month/ask",
+        {
+          method: "POST",
+          body: JSON.stringify({ question: q, locale: lang, facts }),
+          signal: AbortSignal.timeout(18000),
+        },
+      );
+      credit(r.source);
+      set(r.topic ? answers?.[r.topic] || t("setup") : r.answer || t("error"));
+    } catch (err) {
+      set(
+        err instanceof ApiError && err.status === 429
+          ? t("limitAI")
+          : t("error"),
+      );
+      ask(q);
+    } finally {
+      wait(false);
+    }
+  }
   return (
     <aside className="floating">
       <div className="line between">
@@ -819,30 +886,51 @@ export function Assistant({
           <X />
         </button>
       </div>
-      <p>{answer || facts}</p>
+      {!sent ? (
+        <>
+          <p>{t("askIntro")}</p>
+          <div className="line">
+            {["frostQ", "nextQ", "waterQ"].map((key) => (
+              <button key={key} onClick={() => submit(t(key))}>
+                {t(key)}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div role="status">
+          <strong>{sent}</strong>
+          <p style={{ whiteSpace: "pre-line" }}>
+            {busy ? t("loading") : answer}
+          </p>
+          {source === "guide" && (
+            <a
+              href="https://www.extension.arizona.edu/publication/frost-protection"
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t("guideSource")}
+            </a>
+          )}
+          {source === "calculation" && <small>{t("localAnswer")}</small>}
+        </div>
+      )}
       <form
-        onSubmit={async (ev) => {
+        onSubmit={(ev) => {
           ev.preventDefault();
-          wait(true);
-          const question = String(
-            new FormData(ev.currentTarget).get("question"),
-          );
-          try {
-            const r = await api<{ answer: string | null }>("/month/ask", {
-              method: "POST",
-              body: JSON.stringify({ question, locale: lang, facts }),
-            });
-            set(r.answer || t("fallback") + " · " + facts);
-          } catch {
-            set(t("fallback") + " · " + facts);
-          } finally {
-            wait(false);
-          }
+          void submit(question);
         }}
       >
         <label>
           {t("ask")}
-          <input required name="question" maxLength={500} />
+          <input
+            required
+            name="question"
+            maxLength={500}
+            disabled={busy}
+            value={question}
+            onChange={(e) => ask(e.target.value)}
+          />
         </label>
         <button disabled={busy} className="primary">
           {t(busy ? "loading" : "send")}

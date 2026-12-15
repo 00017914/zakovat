@@ -1,4 +1,11 @@
 {
+  "askIntro": "Savolingizni yozing yoki mavzuni tanlang.",
+  "frostQ": "Ekinlarni sovuqdan qanday saqlash mumkin?",
+  "nextQ": "Keyingi sug‘orish qachon?",
+  "waterQ": "Oyga qancha suv kerak?",
+  "guideSource": "Qo‘llanma · Arizona universiteti",
+  "limitAI": "So‘rovlar chegarasiga yetdingiz. Keyinroq urinib ko‘ring.",
+  "localAnswer": "Maydon hisob-kitobi",
   "schedule": "Oylik jadval",
   "byDate": "Kalendar",
   "watered": "Sug‘orildi",

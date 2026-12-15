@@ -190,6 +190,9 @@ function mergeHeaders(headers?: HeadersInit): Headers {
   return merged;
 }
 
+export class ApiError extends Error {
+  constructor(message:string, readonly status:number){super(message)}
+}
 export async function api<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
@@ -204,7 +207,7 @@ export async function api<T>(path: string, options?: RequestInit): Promise<T> {
     } catch {
       // The API usually returns JSON, but keep the fallback readable.
     }
-    throw new Error(message);
+    throw new ApiError(message,response.status);
   }
   return response.json() as Promise<T>;
 }

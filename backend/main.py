@@ -28,6 +28,7 @@ from services.recommendation import (
 )
 from services.weather import fetch_forecast
 from services.farm import Farm, schedule
+from services.assistant import limit_ai, offline_answer
 
 load_dotenv()
 
@@ -355,12 +356,15 @@ class MonthQuestion(BaseModel):
     facts: str = Field(max_length=6000)
 
 
-@app.post("/month/ask")
+@app.post("/month/ask", dependencies=[Depends(limit_ai)])
 def month_answer(req: MonthQuestion):
-    return {"answer": explain(req.locale, req.question, req.facts)}
+    result = explain(req.locale, req.question, req.facts)
+    if result:
+        return {"answer": result, "source": "openai"}
+    return offline_answer(req.locale, req.question)
 
 
-@app.post("/extract")
+@app.post("/extract", dependencies=[Depends(limit_ai)])
 def extract(request: ExtractRequest) -> dict[str, Any]:
     return extract_profile(request.description)
 
@@ -415,13 +419,13 @@ async def create_recommendation(
     return result
 
 
-@app.post("/copilot")
+@app.post("/copilot", dependencies=[Depends(limit_ai)])
 def copilot(request: CopilotRequest) -> dict[str, str]:
     context = {"result": request.result}
     return answer_copilot(request.question, context)
 
 
-@app.post("/reports")
+@app.post("/reports", dependencies=[Depends(limit_ai)])
 def report(request: ReportRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
     report_response = generate_report({"result": request.result})
     saved = AIReport(run_id=request.run_id, report_text=report_response["report_text"])

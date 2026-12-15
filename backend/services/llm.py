@@ -64,7 +64,7 @@ def _client():
     try:
         from openai import OpenAI
 
-        return OpenAI(api_key=api_key)
+        return OpenAI(api_key=api_key, max_retries=0, timeout=12)
     except Exception:
         return None
 
@@ -84,6 +84,7 @@ def extract_profile(description: str) -> dict[str, Any]:
             response = client.chat.completions.create(
                 model=DEFAULT_MODEL,
                 temperature=0,
+                max_tokens=300,
                 messages=[
                     {
                         "role": "system",
@@ -253,6 +254,7 @@ def answer_copilot(question: str, context: dict[str, Any]) -> dict[str, str]:
             response = client.chat.completions.create(
                 model=DEFAULT_MODEL,
                 temperature=0.2,
+                max_tokens=450,
                 messages=[
                     {
                         "role": "system",
@@ -356,6 +358,7 @@ def generate_report(context: dict[str, Any]) -> dict[str, str]:
             response = client.chat.completions.create(
                 model=DEFAULT_MODEL,
                 temperature=0.2,
+                max_tokens=600,
                 messages=[
                     {
                         "role": "system",

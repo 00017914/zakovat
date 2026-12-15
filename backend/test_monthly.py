@@ -68,3 +68,24 @@ class MonthlyTests(unittest.TestCase):
         with patch("main.explain", return_value="ok") as explain:
             self.client.post("/month/ask", json={"locale": "uz-Latn", "question": "Suv?", "facts": "10"})
             explain.assert_called_once_with("uz-Latn", "Suv?", "10")
+
+    def test_frost_without_credit(self):
+        with patch("main.explain", return_value=None):
+            for locale, question, expected in [
+                ("ru", "как в заморозки сохранить растения", "агроволокном"),
+                ("uz-Latn", "Sovuqda nima qilish kerak?", "agrotola"),
+                ("en", "How do I protect plants from frost?", "frost cloth"),
+            ]:
+                r = self.client.post("/month/ask", json={
+                    "locale": locale, "question": question, "facts": "summary"})
+                self.assertIn(expected, r.json()["answer"])
+
+    def test_rate_limit_before_provider(self):
+        body = {"locale": "ru", "question": "Когда полив?", "facts": "summary"}
+        with patch("services.assistant.time", return_value=1800000000), patch(
+                "main.explain", return_value=None) as provider:
+            for _ in range(5):
+                self.assertEqual(self.client.post("/month/ask", json=body).json()["topic"], "next")
+            self.assertEqual(self.client.post("/month/ask", json=body).status_code, 429)
+            self.assertEqual(provider.call_count, 5)
+            self.assertEqual(self.client.post("/extract", json={"description":"Tomato"}).status_code, 429)

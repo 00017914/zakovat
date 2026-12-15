@@ -18,6 +18,13 @@ class User(Base):
     )
 
 
+class AssistantUsage(Base):
+    __tablename__ = "assistant_usage"
+    bucket: Mapped[str] = mapped_column(String(96), primary_key=True)
+    expires: Mapped[int] = mapped_column(Integer, index=True)
+    calls: Mapped[int] = mapped_column(Integer)
+
+
 class CalendarState(Base):
     __tablename__ = "calendar_states"
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
