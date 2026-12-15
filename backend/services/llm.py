@@ -133,6 +133,8 @@ def heuristic_extract(description: str) -> dict[str, Any]:
     }
 
     location_aliases = {
+        "toshkent": "Tashkent", "samarqand": "Samarkand", "buxoro": "Bukhara",
+        "andijon": "Andijan", "farg": "Fergana", "qarshi": "Karshi",
         "tashkent": "Tashkent",
         "ташкент": "Tashkent",
         "samarkand": "Samarkand",
@@ -162,6 +164,9 @@ def heuristic_extract(description: str) -> dict[str, Any]:
             break
 
     crop_aliases = {
+        "paxta": "Cotton", "bug‘doy": "Wheat", "bug'doy": "Wheat",
+        "pomidor": "Tomato", "bodring": "Cucumber", "mevali": "Orchard",
+        "maysazor": "Urban lawn / park", "ko‘kat": "Greenhouse greens",
         "cotton": "Cotton",
         "хлоп": "Cotton",
         "wheat": "Wheat",
@@ -188,6 +193,7 @@ def heuristic_extract(description: str) -> dict[str, Any]:
             break
 
     soil_aliases = {
+        "qumli": "Sandy", "qumoq": "Loamy", "gilli": "Clay",
         "sandy": "Sandy",
         "песчан": "Sandy",
         "loamy": "Loamy",
@@ -202,6 +208,8 @@ def heuristic_extract(description: str) -> dict[str, Any]:
             break
 
     method_aliases = {
+        "egat": "Flood / furrow", "ariq": "Flood / furrow",
+        "yomg‘irlat": "Sprinkler", "tomchilat": "Drip",
         "flood": "Flood / furrow",
         "furrow": "Flood / furrow",
         "борозд": "Flood / furrow",
@@ -217,7 +225,7 @@ def heuristic_extract(description: str) -> dict[str, Any]:
             break
 
     area_match = re.search(
-        r"(\d+(?:[.,]\d+)?)\s*(ha|hectare|hectares|га|гектар|m2|m²|м2|м²|кв\.?\s*м)",
+        r"(\d+(?:[.,]\d+)?)\s*(ga\b|gektar|ha\b|hectare|hectares|га|гектар|m2|m²|м2|м²|кв\.?\s*м)",
         lower,
     )
     if area_match:

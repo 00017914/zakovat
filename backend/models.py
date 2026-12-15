@@ -18,6 +18,13 @@ class User(Base):
     )
 
 
+class CalendarState(Base):
+    __tablename__ = "calendar_states"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    payload: Mapped[str] = mapped_column(Text)
+
+
 class Plot(Base):
     __tablename__ = "plots"
     __table_args__ = (UniqueConstraint("user_id", "name", name="uq_plot_user_name"),)

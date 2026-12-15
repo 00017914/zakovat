@@ -7,12 +7,13 @@ from typing import Any
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from database import get_db, init_db
-from models import AIReport, Plot, RecommendationRun, User
+from models import AIReport, Plot, RecommendationRun, User, CalendarState
+from services.monthly import month_water, explain
 from services.auth import hash_password, issue_token, normalize_email, verify_password
 from services.llm import answer_copilot, extract_profile, generate_report
 from services.recommendation import (
@@ -272,6 +273,91 @@ def logout(current_user: User = Depends(get_current_user), db: Session = Depends
     current_user.auth_token = None
     db.commit()
     return {"status": "ok"}
+
+
+class CalendarRequest(BaseModel):
+    revision: int = Field(ge=0)
+    fields: list[dict[str, Any]] = Field(max_length=100)
+
+    @field_validator("fields")
+    @classmethod
+    def check_calendar(cls, fields):
+        from datetime import date, time
+        import math
+        ids = set()
+        for item in fields:
+            if not isinstance(item.get("id"), str) or item["id"] in ids:
+                raise ValueError("Invalid field id")
+            ids.add(item["id"])
+            if (item.get("region") not in LOCATION_PRESETS or
+                    item.get("crop") not in CROP_WATER_MM_DAY or
+                    item.get("soil") not in SOIL_FACTORS or
+                    not isinstance(item.get("made"), list) or
+                    not isinstance(item.get("days"), list) or
+                    not isinstance(item.get("tasks"), list)):
+                raise ValueError("Invalid field")
+            for key in ("area", "flow", "factor", "duration"):
+                value = item.get(key)
+                if not isinstance(value, (float, int)) or not math.isfinite(value) or value < 0:
+                    raise ValueError("Invalid field value")
+            for event in item["tasks"]:
+                if not isinstance(event, dict) or event.get("kind") not in ("feed", "water", "care"):
+                    raise ValueError("Invalid event")
+                date.fromisoformat(str(event.get("date")))
+                time.fromisoformat(str(event.get("time")))
+        return fields
+
+
+@app.get("/calendar")
+def calendar(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    row = db.get(CalendarState, user.id)
+    if not row:
+        return {"fields": [], "revision": 0}
+    return {"fields": json.loads(row.payload), "revision": row.revision}
+
+
+@app.put("/calendar")
+def save_calendar(req: CalendarRequest, user: User = Depends(get_current_user),
+                  db: Session = Depends(get_db)):
+    from sqlalchemy.exc import IntegrityError
+    data = json.dumps(req.fields, ensure_ascii=False)
+    if len(data) > 3000000:
+        raise HTTPException(413, "Calendar too large")
+    if req.revision:
+        updated = db.query(CalendarState).filter_by(user_id=user.id, revision=req.revision).update(
+            {"revision": req.revision + 1, "payload": data})
+        if not updated:
+            raise HTTPException(409, "Calendar changed")
+    else:
+        db.add(CalendarState(user_id=user.id, payload=data))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Calendar changed")
+    return {"revision": req.revision + 1}
+
+
+class MonthProfile(PlotProfile):
+    month: str = Field(pattern=r"^20\d\d-(0[1-9]|1[0-2])$")
+
+
+@app.post("/month")
+async def month(profile: MonthProfile):
+    _validate_profile(profile)
+    data = _normalize_profile_input(profile.model_dump())
+    return await month_water(data, LOCATION_PRESETS[profile.location])
+
+
+class MonthQuestion(BaseModel):
+    locale: str = Field(pattern="^(ru|en|uz-Latn)$")
+    question: str = Field(min_length=1, max_length=500)
+    facts: str = Field(max_length=6000)
+
+
+@app.post("/month/ask")
+def month_answer(req: MonthQuestion):
+    return {"answer": explain(req.locale, req.question, req.facts)}
 
 
 @app.post("/extract")
