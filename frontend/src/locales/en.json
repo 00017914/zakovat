@@ -415,7 +415,7 @@
   "priceDemo": "How much is Copilot?",
   "remaining": "Free tokens left",
   "perQuery": "1 request = 10 tokens",
-  "tariffs": "After 200 free tokens, pay 1,000 UZS per request or 20,000 UZS per month.",
+  "tariffs": "After 200 free tokens, pay 1,000 UZS per request. Monthly plans cost 20,000 UZS for a standard field or 30,000 UZS for fully automated irrigation.",
   "chooseDemo": "Choose a demo plan. No money will be charged.",
   "oneDemo": "1 request · 1,000 UZS",
   "monthDemo": "Monthly · 20,000 UZS",
@@ -432,7 +432,7 @@
   "farmWelcome": "Ask about watering or tell me to change the plan.",
   "freeDemo": "First 200 tokens free. That’s 20 requests",
   "orDemo": "or",
-  "comparison": "After the free allowance, 30 requests cost 30,000 UZS. A subscription saves 10,000 UZS.",
+  "comparison": "After the free allowance, 30 requests cost 30,000 UZS. The standard plan saves 10,000 UZS.",
   "saveTitle": "Will it pay for itself? Monthly example",
   "saveWater": "Water saved, m³",
   "saveCost": "Water and pumping per m³, UZS",
@@ -504,5 +504,9 @@
   "payHint": "Choose when to raise funds for expansion. Funding adds to the cash balance. Only subscriptions and ads count toward profit and payback.",
   "payBalance": "Six-month balance including launch costs and funding",
   "payStart": "Before launch · one-time cost",
-  "payNotice": "No costs after launch. All revenue becomes profit in this model. Taxes and pay-per-use requests are excluded."
+  "payNotice": "No costs after launch. All revenue becomes profit in this model. Taxes and pay-per-use requests are excluded.",
+  "standardTier": "Standard field",
+  "autoTier": "Fully automated irrigation",
+  "perMonthTier": "per month",
+  "autoMix": "Share of subscribers with fully automated irrigation"
 }

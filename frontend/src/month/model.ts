@@ -1,4 +1,10 @@
-import { actionCost, subscription, freeTokens, queryPrice } from "./price";
+import {
+  actionCost,
+  autoSubscription,
+  subscription,
+  freeTokens,
+  queryPrice,
+} from "./price";
 export const launchBudget = {
   salaryDemo: 36000000,
   hostDemo: 6000000,
@@ -11,6 +17,7 @@ export const launchCost = Object.values(launchBudget).reduce(
 );
 export const assumptions = {
   market: 5600,
+  autoPercent: 0,
   fundingMonth: 6,
   funding: 0,
   saving: 100,
@@ -35,15 +42,19 @@ export function forecast(v: typeof assumptions, share: number, months: 3 | 6) {
   for (let month = 1; month <= months; month++) {
     people = Math.round((((v.market * share) / 100) * month) / 6);
     const placements = month <= 3 ? ads / 2 : ads;
-    paid += people * subscription;
+    const automated = Math.round((people * v.autoPercent) / 100);
+    const subscriptions =
+      (people - automated) * subscription + automated * autoSubscription;
+    paid += subscriptions;
     sponsors += placements;
-    monthly = people * subscription + placements;
+    monthly = subscriptions + placements;
     balance += monthly;
     const funding = month === v.fundingMonth ? v.funding : 0;
     timeline.push({
       month,
       people,
-      subscriptions: people * subscription,
+      automated,
+      subscriptions,
       placements,
       monthly,
       balance,

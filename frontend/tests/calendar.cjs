@@ -41,6 +41,18 @@ const plan = compile("src/month/plan.ts");
 const model = compile("src/month/model.ts");
 const income = model.forecast(model.assumptions, 10, 6);
 assert.equal(income.people, 560);
+const mixed = model.forecast({ ...model.assumptions, autoPercent: 25 }, 10, 6);
+assert.equal(mixed.timeline[5].automated, 140);
+assert.equal(mixed.monthly, 17400000);
+assert.equal(mixed.timeline[5].subscriptions, 420 * 20000 + 140 * 30000);
+const automated = model.forecast(
+  { ...model.assumptions, autoPercent: 100 },
+  10,
+  6,
+);
+assert.equal(automated.paid, 58800000);
+assert.equal(automated.payback, 5);
+assert.equal(automated.profit, 27400000);
 for (const [share, month] of [
   [0.4, 12],
   [5, 8],

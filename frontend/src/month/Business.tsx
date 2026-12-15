@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Coins, ExternalLink, RotateCcw } from "lucide-react";
 import { t, fmt } from "./lang";
-import { subscription } from "./price";
+import { autoSubscription, subscription } from "./price";
 import { assumptions, forecast, launchBudget, launchCost } from "./model";
 import { linkFor } from "./Overview";
 
@@ -30,6 +30,10 @@ function readScenario(): typeof assumptions {
     )
       return {
         ...saved,
+        autoPercent:
+          valid(saved.autoPercent) && saved.autoPercent <= 100
+            ? saved.autoPercent
+            : assumptions.autoPercent,
         funding: valid(saved.funding) ? saved.funding : 0,
         fundingMonth:
           Number.isInteger(saved.fundingMonth) &&
@@ -109,7 +113,19 @@ export function Business() {
           {t("freeDemo")} · {t("perQuery")}
         </p>
         <div className="line">
-          <b>{t("oneDemo")}</b> {t("orDemo")} <b>{t("monthDemo")}</b>
+          <b>{t("oneDemo")}</b>
+        </div>
+        <div className="line between">
+          <b>{t("standardTier")}</b>
+          <strong>
+            {money(subscription)} {t("perMonthTier")}
+          </strong>
+        </div>
+        <div className="line between">
+          <b>{t("autoTier")}</b>
+          <strong>
+            {money(autoSubscription)} {t("perMonthTier")}
+          </strong>
         </div>
         <p>{t("comparison")}</p>
       </section>
@@ -129,7 +145,12 @@ export function Business() {
           </div>
           <div>
             {t("saveNet")}
-            <strong>{money(saved - subscription)}</strong>
+            <p>
+              {t("standardTier")} · <b>{money(saved - subscription)}</b>
+            </p>
+            <p>
+              {t("autoTier")} · <b>{money(saved - autoSubscription)}</b>
+            </p>
           </div>
         </div>
       </section>
@@ -181,6 +202,16 @@ export function Business() {
             set({ ...v, market: n }),
           )}
         </div>
+        <label className="range">
+          {t("autoMix")} · {v.autoPercent}%
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={v.autoPercent}
+            onChange={(e) => set({ ...v, autoPercent: +e.target.value })}
+          />
+        </label>
         <p>{t("growthDemo")}</p>
         <p>{t("payNotice")}</p>
         <h2>{t("payTitle")}</h2>
@@ -261,6 +292,11 @@ export function Business() {
               />
             </div>
             <small>
+              {t("standardTier")} · {fmt(r.people - r.automated)} ×{" "}
+              {money(subscription)}
+              <br />
+              {t("autoTier")} · {fmt(r.automated)} × {money(autoSubscription)}
+              <br />
               {t("casepaid")} · {money(r.subscriptions)} + {t("casesponsors")} ·{" "}
               {money(r.placements)}
             </small>

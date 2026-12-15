@@ -415,7 +415,7 @@
   "priceDemo": "Yordamchi qancha turadi?",
   "remaining": "Bepul token qoldi",
   "perQuery": "1 so‘rov = 10 token",
-  "tariffs": "200 bepul tokendan so‘ng har so‘rov 1 000 so‘m yoki oyiga 20 000 so‘m.",
+  "tariffs": "200 bepul tokendan keyin har so‘rov 1 000 so‘m. Oyiga oddiy maydon uchun 20 000 so‘m, to‘liq avtomatik sug‘orish uchun 30 000 so‘m.",
   "chooseDemo": "Demo tarifini tanlang. Pul yechilmaydi.",
   "oneDemo": "1 so‘rov · 1 000 so‘m",
   "monthDemo": "Bir oy · 20 000 so‘m",
@@ -432,7 +432,7 @@
   "farmWelcome": "Sug‘orish haqida so‘rang yoki rejani o‘zgartirishni ayting.",
   "freeDemo": "Dastlabki 200 token bepul. Bu 20 ta so‘rov",
   "orDemo": "yoki",
-  "comparison": "Bepul so‘rovlardan keyin 30 savol 30 000 so‘m. Obuna bilan 10 000 so‘m tejaysiz.",
+  "comparison": "Bepul limit tugagach, 30 ta so‘rov 30 000 so‘m turadi. Oddiy tarifda 10 000 so‘m tejaysiz.",
   "saveTitle": "Obuna o‘zini oqlaydimi? Bir oylik misol",
   "saveWater": "Tejalgan suv, m³",
   "saveCost": "1 m³ suv va nasos xarajati, so‘m",
@@ -504,5 +504,9 @@
   "payHint": "Kengayish uchun mablag‘ jalb qilinadigan oyni belgilang. Sarmoya balansga qo‘shiladi. Foyda va qoplanish faqat obuna va reklamadan hisoblanadi.",
   "payBalance": "Boshlang‘ich xarajat va sarmoya bilan 6 oylik balans",
   "payStart": "Boshlashdan oldin · bir martalik xarajat",
-  "payNotice": "Ishga tushgach xarajat yo‘q. Modelda barcha tushum foyda bo‘ladi. Soliqlar va alohida so‘rovlar hisobga olinmagan."
+  "payNotice": "Ishga tushgach xarajat yo‘q. Modelda barcha tushum foyda bo‘ladi. Soliqlar va alohida so‘rovlar hisobga olinmagan.",
+  "standardTier": "Oddiy maydon",
+  "autoTier": "To‘liq avtomatik sug‘orish",
+  "perMonthTier": "oyiga",
+  "autoMix": "To‘liq avtomatik sug‘orishdan foydalanuvchi obunachilar ulushi"
 }
