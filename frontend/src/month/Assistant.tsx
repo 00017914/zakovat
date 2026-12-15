@@ -15,6 +15,7 @@ import { FieldGuide } from "./FieldGuide";
 import { Tokens, useUsage } from "./Tokens";
 
 type Props = {
+  initialGuide?: boolean;
   create: (f: Field) => boolean;
   facts: string;
   lang: string;
@@ -28,6 +29,7 @@ type Props = {
 type Turn = { question: string; result: Reply; source?: string };
 
 export function Assistant({
+  initialGuide = false,
   create,
   facts,
   lang,
@@ -40,7 +42,7 @@ export function Assistant({
 }: Props) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const { record } = useUsage();
-  const [guide, openGuide] = useState(false);
+  const [guide, openGuide] = useState(initialGuide);
   const [question, ask] = useState("");
   const [pending, wait] = useState("");
   const current = turns[turns.length - 1];

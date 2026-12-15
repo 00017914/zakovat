@@ -1,0 +1,99 @@
+import { actionCost } from "./price";
+export const assumptions = {
+  people: 100,
+  actions: 20,
+  price: 5,
+  slots: [1, 2, 2],
+  rates: [1500000, 700000, 500000],
+};
+export function forecast(v: typeof assumptions) {
+  const tokens = v.people * v.actions * actionCost;
+  const fees = v.slots.map((n, i) => n * v.rates[i]);
+  const ads = fees.reduce((n, x) => n + x, 0);
+  const paid = tokens * v.price;
+  return {
+    fees,
+    ads,
+    tokens,
+    paid,
+    monthly: paid + ads,
+    yearly: 12 * (paid + ads),
+  };
+}
+export function parseReadings(csv: string) {
+  const lines = csv.trim().split(/\r?\n/);
+  const delim = lines[0].includes(";") ? ";" : ",";
+  const header = lines[0]
+    .toLowerCase()
+    .split(delim)
+    .map((x) => x.trim());
+  const col = header.indexOf("moisture");
+  const values = lines.slice(col < 0 ? 0 : 1).map((line) => {
+    const s = line.split(delim)[Math.max(0, col)]?.trim().replace(",", ".");
+    if (!s || !/^\d+(\.\d+)?$/.test(s) || Number(s) > 100) throw Error();
+    return Number(s);
+  });
+  if (values.length < 2 || values.length > 288) throw Error();
+  return values;
+}
+export type Config = {
+  flow: number;
+  area: number;
+  start: number;
+  end: number;
+  lower: number;
+  upper: number;
+  limit: number;
+  auto: boolean;
+  readings: number[];
+};
+export type Sample = {
+  minute: number;
+  moisture: number;
+  used: number;
+  on: boolean;
+  index: number;
+};
+export function decision(s: Sample, c: Config) {
+  if (
+    s.minute >= 1440 ||
+    (c.readings.length > 0 && s.index >= c.readings.length)
+  )
+    return "sensorEnd";
+  if (!c.auto) return "sensorWait";
+  if (s.used >= c.limit) return "sensorCap";
+  if (s.minute < c.start || s.minute >= c.end) return "sensorClosed";
+  if (s.moisture >= c.upper) return "sensorTarget";
+  if (s.on) return "sensorContinue";
+  return s.moisture <= c.lower ? "sensorDry" : "sensorHold";
+}
+export function step(s: Sample, c: Config): Sample {
+  const reason = decision(s, c);
+  if (reason === "sensorEnd") return s;
+  const on = reason === "sensorDry" || reason === "sensorContinue";
+  const duration = Math.min(5, 1440 - s.minute);
+  const amount = on
+    ? Math.min(
+        c.limit - s.used,
+        (c.flow * Math.min(duration, c.end - s.minute)) / 60,
+      )
+    : 0;
+  const used = Math.min(c.limit, s.used + amount);
+  const moisture = c.readings.length
+    ? c.readings[Math.min(s.index + 1, c.readings.length - 1)]
+    : Math.max(
+        0,
+        Math.min(
+          100,
+          s.moisture + (amount > 0 ? amount / (c.area * 10) : -0.15),
+        ),
+      );
+  return {
+    minute: s.minute + duration,
+    index: s.index + 1,
+    moisture,
+    used,
+    on:
+      on && used < c.limit && moisture < c.upper && s.minute + duration < c.end,
+  };
+}

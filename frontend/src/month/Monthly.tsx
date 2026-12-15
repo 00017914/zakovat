@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
-  LogOut,
   ArrowRight,
   Languages,
   Leaf,
@@ -28,6 +27,19 @@ import { Assistant } from "./Assistant";
 import { TokenAccount, Tokens } from "./Tokens";
 import { Campaign } from "./Campaign";
 import "./monthly.css";
+import { Tour, Modes, sections, type Section } from "./Tour";
+import { Sensor } from "./Sensor";
+import { Business } from "./Business";
+import "./portal.css";
+
+type Screen = Section | "tour" | "login";
+function screenFromHash(): Screen {
+  const target = window.location.hash.slice(1);
+  return (
+    sections.find((x) => x === target) ||
+    (target === "login" ? "login" : "tour")
+  );
+}
 
 type State = { fields: Field[]; revision: number; dirty?: boolean };
 const post = (body: unknown) => ({
@@ -72,6 +84,9 @@ function Logo() {
   );
 }
 export default function Monthly() {
+  const [screen, screenTo] = useState<Screen>(screenFromHash);
+  const [startGuide, guide] = useState(false);
+  const [sample] = useState(() => demos()[0]);
   const [lang, language] = useState(initialLang);
   const [owner, user] = useState<AuthUser | null>(null),
     [state, set] = useState<State | null>(null);
@@ -106,6 +121,36 @@ export default function Monthly() {
     message("");
     boot(true);
   }
+  function open(section: Screen, wizard = false) {
+    if (section === "farmMode" && !ready && !busy) enter(null);
+    if (section === "login" && ready && !owner) {
+      set(null);
+      boot(false);
+      sessionStorage.removeItem("suvpilot-demo");
+    }
+    guide(wizard);
+    assist(wizard);
+    create(wizard ? field() : null);
+    if (wizard) page(2);
+    if (screenFromHash() !== section)
+      history.pushState(null, "", "#" + section);
+    screenTo(section);
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    function back() {
+      screenTo(screenFromHash());
+      assist(false);
+      guide(false);
+      create(null);
+    }
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+  useEffect(() => {
+    if (screen === "farmMode" && !busy && !ready) enter(null);
+    if (screen === "login" && owner && ready) open("farmMode");
+  }, [screen, ready, owner, busy]);
   useEffect(() => {
     setLocale(lang);
   }, [lang]);
@@ -224,6 +269,7 @@ export default function Monthly() {
     boot(false);
     warn("");
     go(0);
+    open("tour");
   }
   const languages = (
     <div className="languages" aria-label={t("language")}>
@@ -253,11 +299,78 @@ export default function Monthly() {
       <Tokens compact />
     </button>
   );
-  if (!ready)
+  const portalHeader = (
+    <div className="portalHeader">
+      <button className="brand" onClick={() => open("tour")}>
+        <Logo />
+      </button>
+      <button className="tourBtn" onClick={() => open("tour")}>
+        {t("tour")}
+      </button>
+      {languages}
+      {owner ? (
+        <button onClick={logout} disabled={sending}>
+          {t("logout")}
+        </button>
+      ) : (
+        <button
+          className="primary"
+          onClick={() => open("login")}
+          disabled={busy}
+        >
+          {t("login")}
+        </button>
+      )}
+      <Modes active={screen} open={open} />
+    </div>
+  );
+  if (
+    screen === "tour" ||
+    screen === "sensorMode" ||
+    screen === "businessMode"
+  ) {
+    return (
+      <div className="sp portal">
+        {portalHeader}
+        {screen === "tour" ? (
+          <Tour open={open} />
+        ) : screen === "businessMode" ? (
+          <Business />
+        ) : (
+          <>
+            <div className="sensorSelection">
+              {fields.length > 0 ? (
+                <label>
+                  {t("change")}
+                  <select
+                    value={index}
+                    onChange={(e) => select(+e.target.value)}
+                  >
+                    {fields.map((x, i) => (
+                      <option key={x.id} value={i}>
+                        {label(x)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <small>
+                  {t("qibray")} · {t("demo")}
+                </small>
+              )}
+            </div>
+            <Sensor key={(f || sample).id} f={f || sample} />
+          </>
+        )}
+      </div>
+    );
+  }
+  if (!ready || screen === "login")
     return (
       <div className="sp login">
         <section>
           <Logo />
+          <button onClick={() => open("tour")}>{t("tour")}</button>
           {languages}
           <h1>{t("intro")}</h1>
           <form
@@ -276,6 +389,8 @@ export default function Monthly() {
                 );
                 setAuthToken(r.token);
                 enter(r.user);
+                screenTo("farmMode");
+                history.replaceState(null, "", "#farmMode");
               } catch {
                 warn("authError");
               } finally {
@@ -312,6 +427,8 @@ export default function Monthly() {
             onClick={() => {
               setAuthToken(null);
               enter(null);
+              screenTo("farmMode");
+              history.replaceState(null, "", "#farmMode");
             }}
           >
             {t("guest")}
@@ -321,9 +438,9 @@ export default function Monthly() {
     );
   return (
     <div className="sp">
+      {portalHeader}
       <header>
         <div>
-          <Logo />
           <nav>
             {pages.map((p, i) => {
               const Icon = icons[i];
@@ -339,14 +456,6 @@ export default function Monthly() {
               );
             })}
           </nav>
-          {languages}
-          <button
-            disabled={sending}
-            aria-label={t(owner ? "logout" : "login")}
-            onClick={logout}
-          >
-            <LogOut size={19} />
-          </button>
         </div>
       </header>
       <TokenAccount.Provider value={owner?.email || "demo"}>
@@ -497,6 +606,7 @@ export default function Monthly() {
               {assistant}
               {chat && (!f || newField) && (
                 <Assistant
+                  initialGuide={startGuide}
                   create={createFromChat}
                   key={lang}
                   facts={t("setup")}

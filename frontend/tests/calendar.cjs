@@ -31,11 +31,49 @@ function compile(file) {
           }
         : name === "./plan"
           ? plan
-          : req(name),
+          : name === "./price"
+            ? compile("src/month/price.ts")
+            : req(name),
   );
   return out;
 }
 const plan = compile("src/month/plan.ts");
+const model = compile("src/month/model.ts");
+const income = model.forecast(model.assumptions);
+assert.equal(income.tokens, 20000);
+assert.equal(income.monthly, 4000000);
+assert.equal(income.yearly, 48000000);
+assert.equal(
+  model.forecast({ ...model.assumptions, price: 0 }).monthly,
+  income.ads,
+);
+assert.throws(() => model.parseReadings("moisture\n120\n20"));
+assert.throws(() => model.parseReadings("moisture\n7\nNaN"));
+const readings = model.parseReadings(
+  "minute,moisture\n0,19\n5,26\n10,31\n15,21",
+);
+const cfg = {
+  auto: true,
+  area: 1,
+  flow: 12,
+  lower: 25,
+  upper: 30,
+  start: 360,
+  end: 390,
+  limit: 8,
+  readings,
+};
+const first = { minute: 360, used: 0, moisture: 19, on: false, index: 0 };
+const second = model.step(first, cfg);
+assert.equal(second.used, 1);
+assert.equal(model.decision(second, cfg), "sensorContinue");
+const third = model.step(second, cfg);
+assert.equal(third.moisture, 31);
+assert.equal(model.step(third, cfg).used, 2);
+assert.equal(model.step(first, { ...cfg, auto: false }).used, 0);
+assert.equal(model.step(first, { ...cfg, start: 370 }).used, 0);
+assert.equal(model.step(first, { ...cfg, end: 362 }).used, 0.4);
+assert.equal(model.step(first, { ...cfg, limit: 0.25 }).used, 0.25);
 const {
   field,
   task,

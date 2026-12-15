@@ -3,7 +3,8 @@ import { Coins } from "lucide-react";
 import { fmt, t } from "./lang";
 
 export const TokenAccount = createContext("demo");
-export const actionCost = 10;
+import { actionCost } from "./price";
+export { actionCost };
 const changed = "suvpilot:usage";
 function subscribe(notify: () => void) {
   window.addEventListener(changed, notify);

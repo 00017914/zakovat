@@ -1,0 +1,459 @@
+.sp.portal {
+  background: linear-gradient(155deg, #eff8f0, #f2f8f9 64%, #e5f0eb);
+  min-height: 100dvh;
+}
+.sp .portalHeader,
+.sp .sensorSelection {
+  display: flex;
+  max-width: 1150px;
+  padding: 14px clamp(12px, 3vw, 36px);
+  margin: auto;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sp .portalHeader .brand,
+.sp .portalHeader .tourBtn {
+  background: transparent;
+  border: 0;
+  padding: 4px;
+}
+.sp .portalHeader .brand {
+  margin-right: 6px;
+}
+.sp .portalHeader .languages {
+  margin-left: auto;
+  border: 1px solid var(--border);
+  background: #fff;
+}
+.sp .portalHeader .languages [aria-pressed="true"] {
+  background: #dbf5e7;
+}
+.sp .modebar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  gap: 6px;
+  padding: 5px;
+  background: #dcebe5;
+  border-radius: 16px;
+}
+.sp .modebar button {
+  background: none;
+  border: 0;
+}
+.sp .modebar button[aria-pressed="true"],
+.sp .modebar button:hover {
+  color: #114f3e;
+  background: white;
+  box-shadow: 0 3px 10px #053a2912;
+}
+.sp header > div {
+  justify-content: center;
+  padding-block: 6px;
+}
+.sp.portal main {
+  padding-bottom: 60px;
+}
+.sp.portal h1 {
+  font-size: clamp(30px, 3.6vw, 48px);
+  letter-spacing: -0.044em;
+}
+.sp.portal .intro {
+  padding: 12px 0 15px;
+}
+.sp.portal .intro p,
+.sp.portal main > p {
+  font-size: clamp(16px, 1.5vw, 20px);
+}
+.sp .guideWindow,
+.sp .lab,
+.sp .partnerGrid,
+.sp .revenue {
+  display: grid;
+  gap: 18px;
+}
+.sp .guideWindow {
+  grid-template-columns: 1.7fr 1fr;
+  border: 1px solid #d9e5df;
+  border-radius: 30px;
+  background: white;
+  box-shadow: 0 18px 48px #2141350d;
+  overflow: hidden;
+  padding: 14px;
+}
+.sp .conversation {
+  padding: clamp(12px, 2.3vw, 30px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sp .guideTitle,
+.sp .guideTitle span,
+.sp .conversation form,
+.sp .shortQuestions,
+.sp .tourSteps button,
+.sp .sensorDisplay {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sp .guideTitle {
+  flex-wrap: wrap;
+}
+.sp .guideTitle b {
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+.sp .guideTitle span {
+  background: #0e6148;
+  color: white;
+  border-radius: 15px;
+  padding: 11px;
+}
+.sp .guideTitle small {
+  margin-left: auto;
+  color: #137052;
+  font-size: 13px;
+}
+.sp .conversation p {
+  font-size: 18px;
+  line-height: 1.55;
+  margin: 4px 0;
+}
+.sp .asked {
+  background: #e5f1fb;
+  padding: 8px 14px;
+  margin-left: 14%;
+  border-radius: 14px;
+}
+.sp .guideReply {
+  border-radius: 4px 19px 19px 19px;
+  padding: 18px;
+  background: #edf7ef;
+  margin-top: 14px;
+}
+.sp .guideReply h2 {
+  font-size: 23px;
+}
+.sp .guideReply small {
+  float: right;
+  font-weight: bold;
+}
+.sp .guideReply p {
+  color: var(--ink);
+}
+.sp .conversation .line {
+  margin: 0;
+}
+.sp .shortQuestions {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+.sp .shortQuestions button {
+  border-radius: 22px;
+  font-size: 14px;
+  color: #26614b;
+  padding: 8px 12px;
+  min-height: 38px;
+}
+.sp .conversation form {
+  border: 1px solid #bcd5cb;
+  border-radius: 18px;
+  padding: 6px;
+}
+.sp .conversation input {
+  margin: 0;
+  border: 0;
+  flex: 1;
+}
+.sp .tourSide {
+  border-radius: 21px;
+  background: #103e36;
+  color: white;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+}
+.sp .fieldPhoto {
+  border-radius: 15px;
+  min-height: 155px;
+  background:
+    linear-gradient(150deg, transparent 65%, #103e3644),
+    url("/products/field.jpg") center/cover;
+  flex: 1;
+}
+.sp .tourSteps {
+  padding: 10px 0;
+  display: grid;
+  gap: 6px;
+}
+.sp .tourSteps button,
+.sp .createByChat {
+  width: 100%;
+  background: transparent;
+  color: white;
+  border: 1px solid #ffffff22;
+  padding: 14px 12px;
+  text-align: left;
+}
+.sp .tourSteps span {
+  flex: 1;
+}
+.sp .tourSteps small {
+  font-size: 12px;
+  color: inherit;
+  opacity: 0.85;
+}
+.sp .tourSteps button[aria-current],
+.sp .tourSteps button:hover,
+.sp .createByChat:hover {
+  background: #d0f2bf;
+  color: #0a4735;
+}
+.sp .sensorSelection {
+  padding-block: 0;
+}
+.sp .sensorSelection label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sp .sensorSelection select {
+  width: auto;
+  margin: 0;
+}
+.sp .lab {
+  grid-template-columns: 1.45fr 1fr;
+}
+.sp .lab .panel {
+  margin: 6px 0;
+}
+.sp .sensorDisplay {
+  margin: 24px 0;
+  gap: 22px;
+}
+.sp .dial,
+.sp .dial > div {
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  aspect-ratio: 1;
+}
+.sp .dial {
+  width: 180px;
+  flex-shrink: 0;
+}
+.sp .dial > div {
+  background: #fff;
+  width: 158px;
+}
+.sp .dial svg {
+  margin: auto;
+  color: #147eb1;
+}
+.sp .dial b {
+  font-size: 32px;
+}
+.sp .dial small {
+  font-size: 13px;
+  max-width: 120px;
+}
+.sp .lab label,
+.sp .partnerGrid label {
+  margin: 15px 0;
+}
+.sp .range input {
+  accent-color: #107754;
+  min-height: 25px;
+  padding: 0;
+  cursor: pointer;
+}
+.sp .sensor .stats {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+.sp .revenue {
+  grid-template-columns: 1fr 1fr;
+  padding: clamp(16px, 3vw, 32px);
+  background: #104638;
+  color: white;
+  border-radius: 24px;
+  margin-top: 16px;
+}
+.sp .revenue small {
+  color: #d4e8e0;
+}
+.sp .revenue strong {
+  font-size: clamp(23px, 3vw, 35px);
+}
+.sp .split {
+  grid-column: 1/-1;
+  height: 13px;
+  border-radius: 15px;
+  background: #1b5c4b;
+  display: flex;
+  overflow: hidden;
+}
+.sp .split span:first-child {
+  background: #b6e184;
+}
+.sp .split span + span {
+  background: #66cdea;
+}
+.sp .partnerGrid {
+  grid-template-columns: repeat(3, 1fr);
+}
+.sp .partnerGrid img {
+  height: 140px;
+  width: 100%;
+  object-fit: contain;
+  margin-bottom: 18px;
+}
+.sp .partnerGrid a {
+  display: inline-block;
+  font-size: 15px;
+  margin-top: 8px;
+  color: #156148;
+}
+.sp .partnerGrid strong {
+  font-size: 22px;
+}
+@media (max-width: 969px) {
+  .sp header > div {
+    padding: 0;
+  }
+  .sp .guideWindow,
+  .sp .lab,
+  .sp .partnerGrid {
+    grid-template-columns: 1fr;
+  }
+  .sp .tourSteps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .sp .tourSteps button {
+    flex-direction: column;
+    text-align: center;
+  }
+  .sp .tourSteps svg:last-child {
+    display: none;
+  }
+  .sp .tourSide .fieldPhoto {
+    min-height: 130px;
+  }
+  .sp .partnerGrid article {
+    margin: 0;
+  }
+}
+@media (max-width: 600px) {
+  .sp .portalHeader {
+    gap: 6px;
+    padding-top: 10px;
+    padding-bottom: 8px;
+  }
+  .sp .portalHeader .tourBtn {
+    display: none;
+  }
+  .sp .portalHeader button {
+    font-size: 13px;
+    padding: 7px;
+  }
+  .sp .portalHeader .brand {
+    margin: 0;
+    padding: 0;
+  }
+  .sp .modebar button {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .sp .modebar {
+    gap: 2px;
+    padding: 3px;
+  }
+  .sp .portalHeader .languages svg {
+    display: none;
+  }
+  .sp .portalHeader .languages button {
+    padding: 5px;
+    font-size: 12px;
+    min-height: 32px;
+  }
+  .sp .portalHeader .logo {
+    font-size: 16px;
+  }
+  .sp .portalHeader .logo > span {
+    height: 31px;
+    width: 31px;
+  }
+  .sp .intro h1 {
+    font-size: 28px;
+  }
+  .sp.portal .intro {
+    padding: 2px 0 6px;
+  }
+  .sp .guideWindow {
+    padding: 7px;
+    border-radius: 20px;
+  }
+  .sp .conversation {
+    padding: 8px;
+    gap: 10px;
+  }
+  .sp .conversation p {
+    font-size: 16px;
+  }
+  .sp .guideTitle b {
+    font-size: 17px;
+  }
+  .sp .guideTitle span {
+    padding: 6px;
+  }
+  .sp .guideTitle small {
+    font-size: 11px;
+    margin: 0;
+  }
+  .sp .guideReply {
+    padding: 14px;
+  }
+  .sp .guideReply h2 {
+    font-size: 20px;
+  }
+  .sp .shortQuestions button {
+    min-height: 34px;
+    font-size: 13px;
+  }
+  .sp .conversation .line button {
+    padding: 9px;
+    font-size: 14px;
+  }
+  .sp .conversation form {
+    gap: 4px;
+  }
+  .sp .conversation form input {
+    padding: 7px;
+  }
+  .sp .sensorDisplay {
+    flex-direction: column;
+    text-align: center;
+  }
+  .sp .tourSteps {
+    grid-template-columns: 1fr;
+  }
+  .sp .tourSteps button {
+    flex-direction: row;
+    text-align: left;
+  }
+  .sp .revenue {
+    grid-template-columns: 1fr;
+  }
+  .sp .portalHeader .languages {
+    padding: 1px;
+  }
+}
+@media print {
+  .sp .portalHeader {
+    display: none;
+  }
+}
