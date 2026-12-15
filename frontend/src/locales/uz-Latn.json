@@ -1,4 +1,8 @@
 {
+  "tokensUsed": "Sarflangan tokenlar",
+  "tokensPer": "Har bir bajarilgan amal uchun",
+  "tokenActions": "Amallar",
+  "tokenInfo": "SuvPilot hisoblagichi shu brauzerda saqlanadi. Bekor qilish, aniqlashtirish va xatolar hisoblanmaydi.",
   "agentFeed": "O‘g‘itlashni rejalashtir",
   "agentCare": "Ishlov berishni rejalashtir",
   "agentProduct": "Mahsulot nomini tanlang yoki yozing.",

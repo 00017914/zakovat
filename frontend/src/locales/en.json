@@ -1,4 +1,8 @@
 {
+  "tokensUsed": "Tokens used",
+  "tokensPer": "Per completed action",
+  "tokenActions": "Actions",
+  "tokenInfo": "SuvPilot usage is saved in this browser. Cancellations, clarifications and errors are excluded.",
   "agentFeed": "Schedule fertilizer",
   "agentCare": "Schedule plant treatment",
   "agentProduct": "Choose a fertilizer or type its name.",

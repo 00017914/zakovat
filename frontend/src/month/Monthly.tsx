@@ -25,6 +25,7 @@ import { today, demos, field, task, changeMonth, type Field } from "./plan";
 import { Settings } from "./Forms";
 import { Planner } from "./Planner";
 import { Assistant } from "./Assistant";
+import { TokenAccount, Tokens } from "./Tokens";
 import { Campaign } from "./Campaign";
 import "./monthly.css";
 
@@ -249,6 +250,7 @@ export default function Monthly() {
     >
       <Bot />
       <span>{t("ai")}</span>
+      <Tokens compact />
     </button>
   );
   if (!ready)
@@ -347,163 +349,165 @@ export default function Monthly() {
           </button>
         </div>
       </header>
-      <main>
-        {error && (
-          <p role="alert">
-            {t(error)}{" "}
-            <button
-              onClick={() => {
-                warn("");
-                refresh(retry + 1);
-              }}
-            >
-              {t("retry")}
-            </button>
-          </p>
-        )}
-        {!state && !error && <p>{t("loading")}</p>}
-        {state && (
-          <>
-            <div className="line between">
-              <div>
-                <small>
-                  {t("hello")}
-                  {owner ? ", " + owner.email.split("@")[0] : ""}!
-                </small>
-                {f ? (
-                  <div className="line fieldName">
-                    <select
-                      aria-label={t("change")}
-                      value={index}
-                      onChange={(e) => {
-                        select(+e.target.value);
-                        create(null);
-                        assist(false);
-                      }}
-                    >
-                      {fields.map((x, i) => (
-                        <option key={x.id} value={i}>
-                          {label(x)}
-                        </option>
-                      ))}
-                    </select>
-                    <span>
-                      {t(f.region)} · {t(f.crop)}
-                    </span>
-                  </div>
-                ) : (
-                  <h2>{t("setup")}</h2>
-                )}
-              </div>
-              {f && tab !== 2 && (
-                <div className="month">
-                  <button
-                    aria-label={t("previous")}
-                    disabled={month === "2000-01"}
-                    onClick={() => period(changeMonth(month, -1))}
-                  >
-                    <ChevronLeft />
-                  </button>
-                  <strong>
-                    {dateText(month + "-01", {
-                      month: "long",
-                      year: "numeric",
-                    })}
-                  </strong>
-                  <button
-                    disabled={month === "2099-12"}
-                    aria-label={t("nextMonth")}
-                    onClick={() => period(changeMonth(month, 1))}
-                  >
-                    <ChevronRight />
-                  </button>
-                </div>
-              )}
-            </div>
-            {f?.demo && (
-              <small className="demo">
-                {t("demo")} {t("local")}
-              </small>
-            )}
-            {sync && (
-              <small role="status">
-                {t(sync)}{" "}
-                {sync === "offline" && (
-                  <button
-                    onClick={() => {
-                      message("");
-                      if (!state.dirty) refresh(retry + 1);
-                    }}
-                  >
-                    {t("retry")}
-                  </button>
-                )}
-              </small>
-            )}
-            {(!f || tab === 2) && (
-              <>
-                <div className="line between">
-                  {languages}
-                  {f && !newField && (
-                    <button onClick={() => create(field())}>
-                      <Plus />
-                      {t("new")}
-                    </button>
+      <TokenAccount.Provider value={owner?.email || "demo"}>
+        <main>
+          {error && (
+            <p role="alert">
+              {t(error)}{" "}
+              <button
+                onClick={() => {
+                  warn("");
+                  refresh(retry + 1);
+                }}
+              >
+                {t("retry")}
+              </button>
+            </p>
+          )}
+          {!state && !error && <p>{t("loading")}</p>}
+          {state && (
+            <>
+              <div className="line between">
+                <div>
+                  <small>
+                    {t("hello")}
+                    {owner ? ", " + owner.email.split("@")[0] : ""}!
+                  </small>
+                  {f ? (
+                    <div className="line fieldName">
+                      <select
+                        aria-label={t("change")}
+                        value={index}
+                        onChange={(e) => {
+                          select(+e.target.value);
+                          create(null);
+                          assist(false);
+                        }}
+                      >
+                        {fields.map((x, i) => (
+                          <option key={x.id} value={i}>
+                            {label(x)}
+                          </option>
+                        ))}
+                      </select>
+                      <span>
+                        {t(f.region)} · {t(f.crop)}
+                      </span>
+                    </div>
+                  ) : (
+                    <h2>{t("setup")}</h2>
                   )}
                 </div>
-                <Settings
-                  key={newField?.id || f?.id || "new"}
-                  f={newField || f || field()}
-                  cancel={newField ? () => create(null) : undefined}
-                  remove={
-                    !newField && f
-                      ? () => {
-                          commit(fields.filter((x) => x.id !== f.id));
-                          select(0);
-                          go(0);
-                        }
-                      : undefined
-                  }
-                  save={(next) => {
-                    if (newField || !f) {
-                      commit([...fields, next]);
-                      select(fields.length);
-                    } else update(next);
-                    go(0);
-                  }}
-                />
-              </>
-            )}
-            {f && (
-              <>
-                <Planner
+                {f && tab !== 2 && (
+                  <div className="month">
+                    <button
+                      aria-label={t("previous")}
+                      disabled={month === "2000-01"}
+                      onClick={() => period(changeMonth(month, -1))}
+                    >
+                      <ChevronLeft />
+                    </button>
+                    <strong>
+                      {dateText(month + "-01", {
+                        month: "long",
+                        year: "numeric",
+                      })}
+                    </strong>
+                    <button
+                      disabled={month === "2099-12"}
+                      aria-label={t("nextMonth")}
+                      onClick={() => period(changeMonth(month, 1))}
+                    >
+                      <ChevronRight />
+                    </button>
+                  </div>
+                )}
+              </div>
+              {f?.demo && (
+                <small className="demo">
+                  {t("demo")} {t("local")}
+                </small>
+              )}
+              {sync && (
+                <small role="status">
+                  {t(sync)}{" "}
+                  {sync === "offline" && (
+                    <button
+                      onClick={() => {
+                        message("");
+                        if (!state.dirty) refresh(retry + 1);
+                      }}
+                    >
+                      {t("retry")}
+                    </button>
+                  )}
+                </small>
+              )}
+              {(!f || tab === 2) && (
+                <>
+                  <div className="line between">
+                    {languages}
+                    {f && !newField && (
+                      <button onClick={() => create(field())}>
+                        <Plus />
+                        {t("new")}
+                      </button>
+                    )}
+                  </div>
+                  <Settings
+                    key={newField?.id || f?.id || "new"}
+                    f={newField || f || field()}
+                    cancel={newField ? () => create(null) : undefined}
+                    remove={
+                      !newField && f
+                        ? () => {
+                            commit(fields.filter((x) => x.id !== f.id));
+                            select(0);
+                            go(0);
+                          }
+                        : undefined
+                    }
+                    save={(next) => {
+                      if (newField || !f) {
+                        commit([...fields, next]);
+                        select(fields.length);
+                      } else update(next);
+                      go(0);
+                    }}
+                  />
+                </>
+              )}
+              {f && (
+                <>
+                  <Planner
+                    create={createFromChat}
+                    key={f.id + month}
+                    f={f}
+                    month={month}
+                    tab={tab}
+                    update={update}
+                    go={go}
+                    chat={chat && !newField}
+                    close={() => assist(false)}
+                    lang={lang}
+                  />
+                  <Campaign key={f.id + tab} f={f} tab={tab} />
+                </>
+              )}
+              {assistant}
+              {chat && (!f || newField) && (
+                <Assistant
                   create={createFromChat}
-                  key={f.id + month}
-                  f={f}
-                  month={month}
-                  tab={tab}
-                  update={update}
-                  go={go}
-                  chat={chat && !newField}
-                  close={() => assist(false)}
+                  key={lang}
+                  facts={t("setup")}
                   lang={lang}
+                  close={() => assist(false)}
                 />
-                <Campaign key={f.id + tab} f={f} tab={tab} />
-              </>
-            )}
-            {assistant}
-            {chat && (!f || newField) && (
-              <Assistant
-                create={createFromChat}
-                key={lang}
-                facts={t("setup")}
-                lang={lang}
-                close={() => assist(false)}
-              />
-            )}
-          </>
-        )}
-      </main>
+              )}
+            </>
+          )}
+        </main>
+      </TokenAccount.Provider>
     </div>
   );
 }

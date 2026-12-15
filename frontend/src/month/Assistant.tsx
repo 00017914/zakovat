@@ -12,6 +12,7 @@ import {
 } from "./agent";
 import { now, type Field } from "./plan";
 import { FieldGuide } from "./FieldGuide";
+import { Tokens, useUsage } from "./Tokens";
 
 type Props = {
   create: (f: Field) => boolean;
@@ -38,6 +39,7 @@ export function Assistant({
   recommend,
 }: Props) {
   const [turns, setTurns] = useState<Turn[]>([]);
+  const { record } = useUsage();
   const [guide, openGuide] = useState(false);
   const [question, ask] = useState("");
   const [pending, wait] = useState("");
@@ -82,6 +84,7 @@ export function Assistant({
       return;
     }
     const flow = p.before.flow !== p.after.flow;
+    record();
     const recorded = p.after.tasks.some(
       (e) => e.done && !p.before.tasks.find((x) => x.id === e.id)?.done,
     );
@@ -139,6 +142,13 @@ export function Assistant({
     if (context && answers) {
       const result = act(q, context, answers, active?.expecting);
       if (result) {
+        if (
+          result.page != null ||
+          intent === "nextQ" ||
+          intent === "feed" ||
+          (intent === "waterQ" && context.days.length)
+        )
+          record();
         respond(q, result);
         return;
       }
@@ -157,6 +167,13 @@ export function Assistant({
         },
       );
       if (request.current !== controller) return;
+      if (
+        ((r.source === "openai" || r.source === "guide") && r.answer) ||
+        (r.topic &&
+          answers?.[r.topic] &&
+          !(r.topic === "water" && !context?.days.length))
+      )
+        record();
       const tip =
         r.source === "guide" || intent === "frost"
           ? "agentFrost"
@@ -226,8 +243,16 @@ export function Assistant({
           <X />
         </button>
       </div>
+      <Tokens />
       {guide ? (
-        <FieldGuide create={create} cancel={() => openGuide(false)} />
+        <FieldGuide
+          create={(field) => {
+            if (!create(field)) return false;
+            record();
+            return true;
+          }}
+          cancel={() => openGuide(false)}
+        />
       ) : (
         <>
           <div className="dialogue" aria-live="polite">

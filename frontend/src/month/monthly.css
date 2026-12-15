@@ -1,3 +1,23 @@
+.sp .usageBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #e4f5e9;
+  color: #14553d;
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.sp .usage {
+  background: #eaf6ef;
+  border-radius: 12px;
+  padding: 9px 12px;
+  color: #14553d;
+  font-size: 15px;
+}
+.sp .usage small {
+  font-size: 13px;
+}
 .sp .floating.agent {
   display: flex;
   flex-direction: column;
